@@ -1,5 +1,34 @@
 # @luzzle/web.worker
 
+## 0.0.254
+
+### Patch Changes
+
+- dd30b29: Use `templates.opengraph.file` for a trusted Svelte share card in both admin Share tabs and worker-generated PNGs. The demo book now uses its own Open Graph template. Publish again or generate a fresh preview to update a recorded image.
+- aff7524: Use the existing poster icon, film page, and poster share card as authored templates in the demo. The demo backdrops now have distinct filenames so publishing keeps both the poster and the backdrop. The Open Graph title-sizing helper is now `helpers.getTitleSizeRem(title)`; its sizing thresholds are unchanged.
+- e6eaa1f: Compile the default Open Graph card in memory at worker startup instead of writing executable modules to disk. Templates compose their own bylines, and operator-authored cards still load from mounted Svelte files without a build step.
+- c0bdcf3: Check preview mode and prior assets in the existing Open Graph PNG write test instead of encoding a second PNG solely to verify forwarding.
+- 6dbc711: Configure `pieces` as a map keyed by archive type, with `fields` and `templates` under each type. Duplicate keys are rejected.
+- 6cb99b5: Clarify that the piece template mappers supply fields for the generic defaults, not the authored designs. The worker reads the default Open Graph fields directly; the public `piece.templates` response is unchanged.
+- c9c6aaa: Rename the internal Open Graph PNG renderer and template file cache modules to describe their roles. The transform name and generated assets are unchanged.
+- 407791a: Preserve spaces between inline elements and line breaks in highlighted code when preparing Open Graph cards for PNG rendering.
+- 427f2b5: Include the transform name in per-piece publish errors so operators can see which transform failed and why.
+- 7687e55: Serve published files at `/assets/pieces/`, leaving `assets` available as a piece type. Private previews use their own URLs.
+- 06bad1f: Refresh the local archive index from the admin dashboard so Markdown created or edited outside Luzzle appears under Pending publication without publishing anything. The table now shows up to ten pieces. Admin job endpoints share the `/api/admin/jobs/` namespace and progress stream.
+- 287caf9: Remove `helpers.getPieceUrl()` from authored templates. The demo article designs display only the mapped source URL, leaving the address field blank when none is supplied. Public piece routes are unchanged.
+- b7eccbb: Remove the duplicate generic preview cover PNG test. The published default card still checks cover pixels, and authored card tests still distinguish preview assets from published assets.
+- afd92b0: Remove the unused single-transform filter from the publication runner. Publishing continues to run transforms in order and passes each transform’s outputs to the next.
+- fc8ed7f: Use a trusted local Svelte file for a custom template or omit the role to get the built-in `default`. See `apps/web/demo/content/templates` for examples. Public piece and search responses report `default` names and supported fields.
+- 01b5770: Read the three packaged Open Graph stylesheets once per worker process instead of once per PNG. Fonts and piece images are still read on each render.
+- 1fab104: Use the same public piece URL in generated Open Graph images as in Share HTML, including the configured app base and encoded type and slug.
+- 1a9685d: Use the same bundled Noto Sans and Noto Sans Mono fonts in the browser and generated Open Graph cards. Sites can override either face with a local WOFF2 file. Share PNGs respect the configured root size and preserve highlighted snippet lines without extra gaps.
+- 7d72920: Upgrade Takumi to 2.22.1 for Open Graph PNG rendering. Pass local piece images through its new image-source API so book covers render without removing meaningful spaces from authored cards. Regenerating a PNG can change its layout and typography.
+- @luzzle/core@0.0.254
+  - @luzzle/web.db@0.0.1
+  - @luzzle/web.jobs@0.0.1
+  - @luzzle/web.pieces@0.0.1
+  - @luzzle/web.templates@0.0.1
+
 ## 0.0.253
 
 ### Patch Changes

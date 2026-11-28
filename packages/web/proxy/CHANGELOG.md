@@ -1,5 +1,11 @@
 # @luzzle/web.proxy
 
+## 0.0.254
+
+### Patch Changes
+
+- 7687e55: Serve published files at `/assets/pieces/`, leaving `assets` available as a piece type. Private previews use their own URLs.
+
 ## 0.0.253
 
 ## 0.0.252

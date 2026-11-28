@@ -1,5 +1,51 @@
 # @luzzle/web
 
+## 0.0.254
+
+### Patch Changes
+
+- 2ed7b85: Render `templates.page.file` in the admin Published and Preview Page tabs without JavaScript. Preview uses the selected job’s draft and protected assets; Published uses the same design and assets as the public page.
+- fed156b: Render configured icon files on the admin Published and Preview Icon tabs without JavaScript. Published icons use public assets; preview icons use the selected job’s draft data and protected asset URLs.
+- dd30b29: Use `templates.opengraph.file` for a trusted Svelte share card in both admin Share tabs and worker-generated PNGs. The demo book now uses its own Open Graph template. Publish again or generate a fresh preview to update a recorded image.
+- aff7524: Use the existing poster icon, film page, and poster share card as authored templates in the demo. The demo backdrops now have distinct filenames so publishing keeps both the poster and the backdrop. The Open Graph title-sizing helper is now `helpers.getTitleSizeRem(title)`; its sizing thresholds are unchanged.
+- ee696d8: Use authored Svelte files for the existing icon, page, and Open Graph designs for demo snippets, words, articles, recipes, music, video games, and tabletop games. The generic piece type still uses the built-in defaults.
+- cf85174: Consolidate listing icon fallback coverage in the renderer test. It checks that a broken icon is logged and leaves its own slot empty without shifting the next icon.
+- 95ef423: Simplify template configuration tests: verify a local file and its mapping for each role, then check shared file and mapping restrictions once. Accepted configurations are unchanged.
+- a86207a: Remove a duplicate browser visit for a Share card without a recorded PNG. Browser tests still distinguish an absent image from a recorded image that fails to load.
+- 1f2079c: The demo book icon is a local Svelte template, not a built-in design.
+- c460c37: Use the generic icon when a row falls back. Public piece and search responses report the `default` name and its supported fields.
+
+  Use one standalone `content/templates/props.d.ts` from the demo to author local templates without a source checkout or installed Luzzle packages. The demo keeps the field types for its own YAML mappings in a separate `fields.d.ts`. Both files support editor completion without adding runtime dependencies.
+- a252d88: Add a copyable Svelte icon example and local TypeScript prop definitions to the web demo. The example does not change the demo's configured icons.
+- 5f944e6: Remove exact pixel-width measurements from the icon viewer browser test. The test still checks that published and preview icons use the correct images without JavaScript.
+- 7403c40: Set `pieces.<type>.templates.icon.file` to use a trusted Svelte icon on listings. Omit the role to use the generic default.
+- 7ebd145: Render configured external icons at 80px in the homepage’s Latest and Random collections. Rows without an external icon keep their built-in fallback.
+- f17be29: Make individual error-page HTTP tests runnable by name. Each scenario prepares its own configuration and Markdown files while sharing one fixture build per suite run.
+- 6dbc711: Configure `pieces` as a map keyed by archive type, with `fields` and `templates` under each type. Duplicate keys are rejected.
+- 5f4af4a: Render configured external icons on the mixed `/pieces` listing. Configured types without an icon file keep their built-in behavior. Pieces whose type is no longer configured are omitted so the listing does not link to missing pages.
+- 6cb99b5: Clarify that the piece template mappers supply fields for the generic defaults, not the authored designs. The worker reads the default Open Graph fields directly; the public `piece.templates` response is unchanged.
+- 44a8a13: Rename the web integration test command from `test:templates` to `test:http` to describe how it checks the built application. CI still reuses the production app build for browser tests.
+- 5150f94: Support trusted local Svelte designs for public piece detail pages via `templates.page.file`. The demo books use a local page.
+- 7687e55: Serve published files at `/assets/pieces/`, leaving `assets` available as a piece type. Private previews use their own URLs.
+- 5d72610: Consolidate browser coverage for piece listings around mixed icons without JavaScript and preservation of the server-rendered icon during hydration. Listing behavior is unchanged.
+- 06bad1f: Refresh the local archive index from the admin dashboard so Markdown created or edited outside Luzzle appears under Pending publication without publishing anything. The table now shows up to ten pieces. Admin job endpoints share the `/api/admin/jobs/` namespace and progress stream.
+- 287caf9: Remove `helpers.getPieceUrl()` from authored templates. The demo article designs display only the mapped source URL, leaving the address field blank when none is supplied. Public piece routes are unchanged.
+- c25fa7c: Remove the standalone default icon schema test. The icon schema and its validation behavior are unchanged.
+- b98952a: Remove the compiler’s duplicate ID-prefix test. The icon renderer test still checks that two placements of the same icon receive distinct IDs.
+- 969d4e2: Remove two preview Share unit tests already covered in the browser: displaying the authored card and keeping the recorded PNG accessible when the card fails to render.
+- fc8ed7f: Use a trusted local Svelte file for a custom template or omit the role to get the built-in `default`. See `apps/web/demo/content/templates` for examples. Public piece and search responses report `default` names and supported fields.
+- 234950d: Render configured external icons in search results, including type-filtered searches. Results without a configured icon file keep their existing fallback. Search excludes pieces of unconfigured types and preserves filters when redirecting an invalid or empty results page to the first page.
+- 5793644: Add a server-side renderer for individual Svelte piece icons. It passes mapped fields and asset helpers to the template and returns scoped CSS for reuse across icons. Existing listings and configuration are unchanged.
+- e79fe44: Add a Node-only compiler for trusted, self-contained Svelte templates and include its matching runtime in the production web deployment. The web app now requires Node.js 26 or newer. No routes or configuration options change.
+- 1a9685d: Use the same bundled Noto Sans and Noto Sans Mono fonts in the browser and generated Open Graph cards. Sites can override either face with a local WOFF2 file. Share PNGs respect the configured root size and preserve highlighted snippet lines without extra gaps.
+- 44c8f46: Replace the template migration guide with a short reference for configuring authored designs and applying edits.
+- ac8a8d1: Render configured icons on tag listings and replace the “more” button with bookmarkable previous and next pages that work without JavaScript. Tag-filtered `/api/pieces` requests now exclude unconfigured piece types just like the listing.
+- 19bf56f: Add a server-side file cache for trusted Svelte templates. Concurrent loads of the same file share one compilation, and callers can opt to reload edited templates.
+- cdf89d4: Reduce repeated status and Accept-header combinations in the error-page HTTP tests. Keep distinct checks for matched pages, unmatched URLs, exceptions, endpoints, framework data, and form actions.
+- @luzzle/web.db@0.0.1
+  - @luzzle/web.pieces@0.0.1
+  - @luzzle/web.templates@0.0.1
+
 ## 0.0.253
 
 ### Patch Changes
