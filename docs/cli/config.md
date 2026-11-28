@@ -1,11 +1,7 @@
 # CLI configuration
 
-Pass a YAML file with `luzzle -c ./cli.yaml ...`. The CLI does not search parent
-directories for project config.
-
-## Start here
-
-Put this at the root of your archive:
+Save as `cli.yaml` at the archive root and pass `-c ./cli.yaml`. Luzzle doesn't look up
+the directory tree for it.
 
 ```yaml
 storage:
@@ -14,46 +10,24 @@ database:
   type: sqlite
 ```
 
-Omitted paths use the config file's directory. Explicit relative paths instead
-use your terminal's working directory. Prefer absolute paths for custom layouts.
-The archive and the database's parent directory must already exist.
+With no paths set, the archive is the config directory and the index is `luzzle.sqlite`
+beside it. Explicit relative `storage.root` and `database.path` start from the working
+directory. Use absolute paths if in doubt. YAML doesn't expand `~` or environment
+variables.
 
-| Setting           | Default                       | Purpose                                      |
-| ----------------- | ----------------------------- | -------------------------------------------- |
-| `storage.type`    | `filesystem`                  | Local files; the supported storage provider. |
-| `storage.root`    | Config directory              | Your archive.                                |
-| `database.type`   | `sqlite`                      | The supported database type.                 |
-| `database.path`   | `luzzle.sqlite` beside config | The derived index.                           |
-| `api_keys.google` | Unset                         | Optional Gemini assistant key.               |
-| `ai.model`        | `gemini-3.5-flash-lite`       | Assistant model; blank uses the default.     |
-
-YAML values do not expand `~`, `$HOME` or `${VARIABLE}`. There are no environment
-overrides for these settings; write the values in YAML. Keep secrets out of Git.
-
-## Inspect or change
+Set `api_keys.google` for the optional Gemini assistant and `ai.model` to override
+`gemini-3.5-flash-lite`. Keep the file private.
 
 ```sh
 luzzle -c ./cli.yaml config path
-luzzle -c ./cli.yaml config storage.root
 luzzle -c ./cli.yaml config storage.root /absolute/path/to/archive
-luzzle -c ./cli.yaml config api_keys.google --remove
-luzzle -c ./cli.yaml config ai.model gemini-3.8-flash
-luzzle -c ./cli.yaml config ai.model --remove
 ```
 
-`config path` prints the selected filename. Plain `config` prints all settings,
-including API keys. Not a great screenshot.
-
-Even config inspection can open and migrate SQLite. If storage is broken, edit
-the YAML directly before trying again.
+Plain `config` prints everything, including keys. Config commands can open and migrate
+SQLite; edit the YAML directly if storage is broken.
 
 ## Without `-c`
 
-The user-level config lives at:
-
-- Linux: `$XDG_CONFIG_HOME/@luzzle/cli/config.yaml`, normally
-  `~/.config/@luzzle/cli/config.yaml`.
-- macOS: `~/Library/Preferences/@luzzle/cli/config.yaml`.
-- Windows: `%APPDATA%\@luzzle\cli\Config\config.yaml`.
-
-Back to [CLI use](../cli.md).
+- Linux: `${XDG_CONFIG_HOME:-~/.config}/@luzzle/cli/config.yaml`
+- macOS: `~/Library/Preferences/@luzzle/cli/config.yaml`
+- Windows: `%APPDATA%\@luzzle\cli\Config\config.yaml`

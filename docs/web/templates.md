@@ -1,8 +1,8 @@
 # Piece templates
 
-Each archive type can select three independent designs: `icon` for listings,
-`page` for the detail view, and `opengraph` for Share HTML and the recorded
-1200×630 PNG. Omit a role to use its generic default.
+Choose a local Svelte file for `icon` (listings), `page` (detail) or `opengraph` (Share
+HTML and PNG). Leave out any role you don't want to customize. The built-in fallback is
+`default`.
 
 ```yaml
 pieces:
@@ -14,29 +14,24 @@ pieces:
     templates:
       icon:
         file: ./content/templates/book/icon.svelte
-        mapping:
-          image: cover
+        mapping: { image: cover }
 ```
 
-`pieces.books.fields` tells Luzzle how to process a piece (for example, which
-images to prepare). A role’s `mapping` supplies values to that component:
-`image: cover` makes the book’s `cover` metadata available as `fields.image`.
-Use the supplied asset helpers so the same design works with published and preview assets.
+`fields` on the piece type tells Luzzle what to process. The role's `mapping` tells the
+template what to display: here `fields.image` gets the `cover` value. Use the asset
+helpers so previews work too.
 
-Files are trusted, server-rendered Svelte, not browser components or sandboxed
-uploads. Paths are relative to the service’s working directory (`/app` in Docker).
-Web reads all three roles; mount Open Graph files at the same paths in the worker.
-No custom app build is needed.
+Templates run on the server. Use files you trust. **Type-only imports are allowed;
+runtime imports, including other Svelte components, are not.** No custom build. Mount
+files in web, and mount Open Graph files at the same path in worker. Relative file paths
+start at the service's working directory (`/app` in Docker).
 
-For editor support, copy [props.d.ts](../../apps/web/demo/content/templates/props.d.ts)
-for the host props and define your own [fields.d.ts](../../apps/web/demo/content/templates/fields.d.ts)
-for your mappings. Use `import type`; these declarations do not supply or validate data.
-See the [demo config](../../apps/web/demo/config/config.yaml) and
-[Svelte files](../../apps/web/demo/content/templates) for complete examples.
+Copy the demo's [props.d.ts](../../apps/web/demo/content/templates/props.d.ts) for
+editor types. See the [demo config](../../apps/web/demo/config/config.yaml) and
+[templates](../../apps/web/demo/content/templates) for working designs.
 
 ## Applying edits
 
-In production, restart web after an icon or page file edit. Restart web and worker
-after an Open Graph file or YAML edit. [Clear cached public responses](deployment.md#clear-cached-public-pages)
-for affected URLs. Share HTML uses the current design; to replace a recorded PNG,
-republish the piece or generate a fresh preview.
+Restart web for icon or page changes. Restart web and worker for Open Graph or YAML
+changes. [Clear cached public pages](deployment.md#clear-cached-public-pages) when those
+pages change. Generate a fresh preview or republish to replace a recorded PNG.

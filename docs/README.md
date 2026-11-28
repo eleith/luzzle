@@ -1,9 +1,7 @@
-# The useful bits
+# Documentation
 
-Your files are the garden. Luzzle brings a few tools. Pick the ones you need.
-
-- [Your archive](archive.md): pieces, schemas and attachments.
-- [CLI](cli.md): work from a terminal.
-- [Editor support](lsp.md): completions and little red squigglies.
-- [Web](web/README.md): browse, edit and publish in a browser.
-- [Development](development.md): work on Luzzle itself.
+- [Archive](archive.md) — a folder of Markdown and a schema to keep it honest.
+- [CLI](cli.md) — work from a terminal.
+- [Editor support](lsp.md) — completion and little red squiggles.
+- [Web](web/README.md) — browse, edit and publish.
+- [Development](development.md) — work on Luzzle itself.

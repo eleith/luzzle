@@ -3,4 +3,4 @@
 '@luzzle/web.worker': minor
 ---
 
-Configure `pieces` as a map keyed by piece type rather than a list with a `type` field in each entry. Duplicate YAML keys are rejected instead of allowing competing definitions. Public piece responses and template role mappings are unchanged.
+Configure `pieces` as a map keyed by archive type, with `fields` and `templates` under each type. Duplicate keys are rejected.

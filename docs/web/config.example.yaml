@@ -1,10 +1,8 @@
 # yaml-language-server: $schema=http://localhost:8080/schema.json
-
-# Save as config/config.yaml beside docker-compose.yml. No checkout files needed.
+# Save as config/config.yaml. See config.md for the rest.
 url:
-  app: http://localhost:8080 # Change to your public URL before sharing.
+  app: http://localhost:8080 # Use your public URL for deployment.
 
-# Addresses inside the published-image Compose network, not browser URLs.
 network:
   internal:
     explorer: http://luzzle-web:3000
@@ -15,33 +13,8 @@ content:
   text:
     title: My garden
     description: A few things worth keeping.
-  # Optional local files, each a readable regular file <=5 MiB.
-  # Relative to /app/config.yaml: ./content/images means /app/content/images.
-  # Uses the existing read-only content mount.
-  # Schema defaults: /images/favicon.png and /images/opengraph.png (bundled files).
-  # images:
-  #   favicon: ./content/images/favicon.png # PNG, SVG, ICO.
-  #   opengraph: ./content/images/share.png # PNG, JPEG, WebP, GIF.
-  # Files are reread on use; restart web only for config changes.
-  # Optional fonts: override either or both. Each must be a licensed WOFF2 file <=5 MiB.
-  # Resolve from /app/config.yaml; the content mount serves both web and worker.
-  # fonts:
-  #   sans: ./content/fonts/my-font.woff2
-  #   mono: ./content/fonts/my-code-font.woff2
-  # Omit to use the bundled Noto Sans and Noto Sans Mono.
-  # Reread on use; restart web + worker only for config changes. Republish for new OGs.
 
-# Pair a local font with its actual family and supported weight range.
-# theme:
-#   globals:
-#     font-sans-name: '"My Font"'
-#     font-sans-weight: 300 900
-#     font-mono-name: '"My Code Font"'
-#     font-mono-weight: "400"
-# No font URL is needed when a local file is selected. See config.md#fonts.
-
-# Match this type and these frontmatter selectors to your own archive.
-# For example: hello.notes.md, with title and date_published in its frontmatter.
+# Match archive filenames and frontmatter, e.g. hello.notes.md.
 pieces:
   notes:
     fields:
@@ -49,48 +22,15 @@ pieces:
       summary: summary
       date_consumed: date_published
       tags: tags
-    # Omit templates to use the generic defaults. To use the demo notebook look,
-    # copy apps/web/demo/content/templates/word/ into ./content/templates/word/
-    # beside docker-compose.yml, then uncomment these roles. The Compose example
-    # mounts ./content at /app/content in both web and worker.
-    # templates:
-    #   icon:
-    #     file: ./content/templates/word/icon.svelte
-    #   page:
-    #     file: ./content/templates/word/page.svelte
-    #   opengraph:
-    #     file: ./content/templates/word/opengraph.svelte
-# Omitted auth means public-only: no admin editing or publishing.
-# To enable admin access, uncomment this block and supply your own values in .env.
-# Generate a session secret with: openssl rand -hex 32
+# Optional. Without auth, the site is public-only.
+# Generate a secret with openssl rand -hex 32. Set these values in .env.
 # auth:
 #   secret: '${LUZZLE_AUTH_SECRET}'
 #   credentials:
 #     username: '${LUZZLE_AUTH_USERNAME}'
 #     password: '${LUZZLE_AUTH_PASSWORD}'
 
-# Optional AI generation; omit to disable. Metadata and body use the same model.
-# ai:
-#   provider: google
-#   api_key: '${GOOGLE_API_KEY}'
-#   model: gemini-3.8-flash # Omit or leave blank for core's default Flash-Lite model.
-
-# Optional ordinary Markdown files. Create them before enabling these settings.
-# Paths below resolve from /app/config.yaml, so ./content means /app/content.
+# Optional. Paths start at /app in the supplied Compose deployment.
 # pages:
 #   home:
 #     body: ./content/home.md
-#   feed:
-#     about: ./content/feed-about.md
-#   error:
-#     "404": # Selected before "4xx"; each slot defaults to {}.
-#       body: ./content/not-found.md # Omit for built-in copy.
-#       home: true # Default: show the home link.
-#     "4xx": # All remaining client errors, independently configured.
-#       body: ./content/client-error.md
-#       home: false
-#     "500": # All server errors; the actual HTTP status is preserved.
-#       body: ./content/server-error.md
-#       home: true
-# Error Markdown is loaded lazily for the selected slot; failures use built-in copy.
-# Restart web after changing error settings or Markdown files.

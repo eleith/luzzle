@@ -1,115 +1,38 @@
 # Luzzle on the web
 
-Browse your archive, edit pieces, and publish them for other people to wander
-through. Your Markdown stays yours. The web stack just gives it a front door.
+Your Markdown archive, with a front door and an editor.
 
-- [Deployment](deployment.md) — start the published Docker images.
-- [Configuration](config.md) — set up your site, storage, and sign-in.
-- [Templates](templates.md) — choose how pieces look and map your metadata.
-- [Development](development.md) — work on the web stack from a checkout.
+- [Deployment](deployment.md) — get it running.
+- [Configuration](config.md) — make it your site.
+- [Templates](templates.md) — make it look like your site.
+- [Development](development.md) — change Luzzle itself.
 
-New to the files underneath? Start with [archives](../archive.md) or the
-[CLI guide](../cli.md).
+## Edit and publish
 
-## Browsing pieces
+Set up [sign-in](config.md#sign-in) and open `/admin`.
 
-The homepage, `/pieces`, type and tag listings, and search results render each
-piece's [configured icon](templates.md) or
-the generic default on the server. Icons and cover images don't require JavaScript.
+- **Save** writes Markdown. It does not publish. URLs in asset fields are downloaded and
+  replaced with local paths; that can rewrite the frontmatter formatting.
+- **More → View → Preview draft** renders the saved file privately. Save first.
+- **Publish** in the editor publishes just that piece. Use **More → Publish** to rebuild
+  a piece whose Markdown hasn't changed.
+- **Refresh index** on `/admin` finds Markdown added or edited outside Luzzle. It
+  doesn't publish or sync with a remote. The table shows the ten most recent pending
+  pieces at most.
 
-Tag listings use the same icons and pagination as `/pieces`. Follow **next** or
-**prev** to navigate between pages of up to 50 pieces, with or without JavaScript.
-Each page has its own URL (for example, `/tags/field-notes?page=2`) so it can be bookmarked. Public piece pages use their built-in design or a [configured Svelte page](templates.md); both render without JavaScript.
+Use `/admin/publish` for a batch. **Check** looks at the local archive. **Sync & Check**
+syncs with the remote first. Neither publishes. Select the additions and edits you want,
+then publish. The worker reads the saved files when it runs, not when you checked.
 
-## Using the editor
+**Batch publishing also applies all pending removals and schema changes**, regardless of
+selection. A rename counts as a removal and an addition.
 
-With [authentication configured](config.md#sign-in), open `/admin` to manage
-pieces. **Save** normally validates and writes your editor text as-is, without
-reloading the editor. HTTP(S) URLs in asset fields are a shorthand: Save downloads
-them and writes local asset paths. Only this special case reserializes frontmatter,
-so its comments and formatting may change; the body is untouched. The saved text
-updates the editor unless you have typed newer changes, in which case your draft is
-left alone and remains unsaved. **Saved** means the file is saved, not published. **Publish** requires a saved editor and publishes only that piece. You can keep
-typing and saving while it runs.
+## Share
 
-Completion and diagnostics use a connection owned by the current editor. If it
-fails, the editor retries once automatically. After that, an unavailable notice
-provides **Retry** without reloading or discarding your draft; editing and saving
-continue to work. Opening another file starts a new connection.
+In the **Share** tab, **HTML** uses the current template and **Image** shows the PNG
+recorded at preview or publish time. Changed the template? Generate a new preview or
+republish. HTML and the PNG are rendered by different engines; they won't always look
+identical.
 
-The editor's bottom status bar shows one short description on the right, such as
-**Up to date**, **Unsaved**, **Saved changes**, or **Unpublished**.
-This uses the existing saved-Markdown comparison; it does not track changes to
-attachment bytes, templates, or the renderer.
-
-**More** groups publication, viewing, editor settings, and destructive actions.
-On phones the same **More** button opens a text-only bottom sheet with editor colors and the search dialog's spacing and motion.
-**Format** formats the current buffer, including frontmatter. It is undoable and does
-not save; use **Save** when ready. Use **Attach** to download or upload assets explicitly.
-Under **View**, **Preview draft** generates a fresh preview of the saved file;
-save your edits first. Once the piece is published, **Public page** opens the live
-page directly and **Published details** opens its admin Overview.
-
-Published viewers live at `/admin/view/published/<file>`; preview viewers use
-`/admin/view/preview/<jobId>`. Both have **Overview**, **Page**, **Icon**, and **Share**
-tabs. Page, Icon and Share HTML render without JavaScript, whether using a
-configured file or the role's default. Published uses the published piece and
-public assets; Preview uses the selected job’s draft data and protected assets.
-All admin views and preview assets require sign-in.
-
-The **Share** tab has two sections: **HTML** renders the current Open Graph template
-as a 1200×630 card scaled to fit; **Image** displays the recorded Takumi PNG
-from that publication or preview job. Click the image to open it in a new tab.
-Compare the two to investigate template and renderer differences; browser rendering is
-a reference, not a guarantee of Takumi's output. The HTML card uses the worker's
-fixed root font size rather than responsive sizing.
-
-After changing templates or colors, publish again or generate a fresh preview before
-comparing: the browser uses current templates and theme, while the PNG records an earlier
-render. If no PNG was generated, Share says so; the browser preview can still render.
-You can open the generated image without JavaScript.
-
-When saved Markdown has unpublished changes, Published Overview adds a **Preview**
-row to the Publication table. Its **Generate** action creates a fresh preview
-of the saved file without changing the publication. The Preview table adds a
-**Publication → View published** row when a public version exists. Failed or expired
-previews add a **Preview → Generate fresh preview** row;
-this starts a new job from saved content rather than reusing the old preview.
-
-When saved Markdown matches the publication, the toolbar is quieter. **Publish**
-remains available in **More** to regenerate unchanged Markdown after attachment,
-template, or renderer changes.
-
-Use **Refresh index** next to **Pending publication** on `/admin` to pick up
-Markdown changes made outside Luzzle. It updates the local index without publishing
-or syncing with remote storage. The dashboard shows up to ten pending pieces.
-
-Use `/admin/publish` to check and publish archive changes. Check lists all pending changes. Choose which added or updated pieces to publish.
-Publishing reads saved files when the worker runs, so edits saved after Check or
-while the job is waiting may be included. Unselected edits stay pending.
-
-**Publishing from this screen also applies all pending removals**, regardless of
-selection. They are listed separately; you can apply removals without selecting any pieces.
-Schema changes also apply globally. A renamed file looks like a removal and an
-addition: the old public version can disappear before you select its replacement.
-Check alone does not change the public site.
-
-Publish and Preview show each step's logs directly. The header contains the step
-name and status; the footer shows line count, elapsed seconds and a compact auto-scroll lock.
-Scroll up to stop following new output, or lock auto-scroll to return to the latest lines.
-
-Source and text-asset editors default to Standard keybindings. Toggle **Vim mode**
-in the piece editor's **More** menu; the browser remembers your choice.
-The piece editor's bottom bar shows the active Vim mode on the left and publication
-status on the right.
-Vim's `:w` and `:wq` use the same Save action as the button, including its busy and
-error handling. Both save and stay in the editor; neither publishes or navigates away.
-Vim command prompts, searches and messages temporarily replace the normal bottom-bar
-contents instead of adding another row.
-
-Useful Vim commands include `/text` and `?text` for search, `n`/`N` for matches,
-`:42` to jump to a line, `:%s/old/new/g` for replacement, `:sort`, `:noh` to clear
-search highlighting, and `:undo`/`:redo`. `:marks` and `:reg` show marks and registers.
-This is a browser Vim emulation, not a shell or a full file/window manager.
-If Vimium steals Escape, exclude the editor URLs in Vimium with an empty
-excluded-keys field.
+Prefer Vim? Turn it on under **More**. `:w` and `:wq` both save without leaving the
+editor.

@@ -1,18 +1,11 @@
 # Editor support
 
-Schema completions and diagnostics for Markdown frontmatter. Keep your usual
-Markdown language server for links and headings; Luzzle handles the YAML bit.
-
-## Install
-
-Use Node.js 24 or newer:
+Luzzle checks Markdown frontmatter. Keep your usual Markdown server for the rest. You'll
+need Node.js 24+ and an [archive with schemas](archive.md), not a web app or SQLite.
 
 ```sh
 npm install -g @luzzle/lsp yaml-language-server
 ```
-
-Both executables must be on your editor's `PATH`. You need an
-[archive with schemas](archive.md), not a web app or SQLite index.
 
 ## Neovim 0.11+
 
@@ -25,17 +18,9 @@ vim.lsp.config('luzzle_lsp', {
 vim.lsp.enable('luzzle_lsp')
 ```
 
-Other editors should start `luzzle-lsp --stdio` for Markdown and use the archive
-folder as the workspace root. The CLI config is not used here.
+Other editors: run `luzzle-lsp --stdio` for Markdown with the archive as the workspace
+root.
 
-## No squiggles?
-
-Check that `.luzzle/schemas/notes.json` matches `*.notes.md`, and that frontmatter
-starts on the first line between two `---` lines. Restart the language server
-after adding or renaming schemas.
-
-If it will not start, check Node and the editor's `PATH`, especially for
-`yaml-language-server`. For debug output, set `LUZZLE_DEV=true` in the language
-server's environment and check the editor's LSP log.
-
-For a second opinion outside the editor, use [CLI validation](cli.md#a-first-run).
+No squiggles? Check your editor's `PATH` for both executables and make sure `*.notes.md`
+matches `.luzzle/schemas/notes.json`. Frontmatter starts on line one. Restart the server
+after adding schemas. Set `LUZZLE_DEV=true` for logs.

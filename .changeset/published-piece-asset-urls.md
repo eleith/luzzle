@@ -4,4 +4,4 @@
 '@luzzle/web.proxy': minor
 ---
 
-Move published file URLs from `/pieces/assets/` to `/assets/pieces/` without a redirect. `assets` can now be used as a piece type. The files on disk and private preview URLs do not change. See the deployment guide for cache and published Markdown upgrade notes.
+Serve published files at `/assets/pieces/`, leaving `assets` available as a piece type. Private previews use their own URLs.
