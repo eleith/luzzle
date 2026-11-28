@@ -1,5 +1,14 @@
 # @luzzle/web
 
+## 0.0.255
+
+### Patch Changes
+
+- Fix changelog formatting and republish the aligned package set.
+- @luzzle/web.db@0.0.1
+  - @luzzle/web.pieces@0.0.1
+  - @luzzle/web.templates@0.0.1
+
 ## 0.0.254
 
 ### Patch Changes
@@ -16,6 +25,7 @@
 - c460c37: Use the generic icon when a row falls back. Public piece and search responses report the `default` name and its supported fields.
 
   Use one standalone `content/templates/props.d.ts` from the demo to author local templates without a source checkout or installed Luzzle packages. The demo keeps the field types for its own YAML mappings in a separate `fields.d.ts`. Both files support editor completion without adding runtime dependencies.
+
 - a252d88: Add a copyable Svelte icon example and local TypeScript prop definitions to the web demo. The example does not change the demo's configured icons.
 - 5f944e6: Remove exact pixel-width measurements from the icon viewer browser test. The test still checks that published and preview icons use the correct images without JavaScript.
 - 7403c40: Set `pieces.<type>.templates.icon.file` to use a trusted Svelte icon on listings. Omit the role to use the generic default.

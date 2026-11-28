@@ -1,5 +1,7 @@
 # @luzzle/web.proxy
 
+## 0.0.255
+
 ## 0.0.254
 
 ### Patch Changes
