@@ -46,7 +46,7 @@ test.each([
 	'/admin/view/preview/[jobId]',
 	'/admin/open/[piece]/[slug]',
 	'/api/admin/generate',
-	'/api/admin/publication-status',
+	'/api/admin/pieces/publication',
 	'/api/admin/jobs/publish',
 	'/api/admin/jobs/publish-audit',
 	'/api/admin/jobs/unpublish',

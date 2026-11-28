@@ -79,7 +79,7 @@ test('publication adds the public link and confirmed unpublish removes it even i
 		})
 	)
 	const publicPath = '/pieces/notes/new-public-slug'
-	await page.route(`**/api/admin/publication-status?filePath=${file}`, (route) =>
+	await page.route(`**/api/admin/pieces/publication?filePath=${file}`, (route) =>
 		route.fulfill({
 			json: { hasPublishedVersion: true, markdownPublicationStatus: 'matching', publicPath }
 		})
@@ -98,7 +98,7 @@ test('publication adds the public link and confirmed unpublish removes it even i
 			body: 'event: done\ndata: {"workflowName":"Unpublish","state":"completed","result":"ok"}\n\n'
 		})
 	)
-	await page.route(`**/api/admin/publication-status?filePath=${file}`, (route) =>
+	await page.route(`**/api/admin/pieces/publication?filePath=${file}`, (route) =>
 		route.fulfill({ status: 500, json: { message: 'Status temporarily unavailable' } })
 	)
 	await page.getByRole('menuitem', { name: 'Unpublish', exact: true }).click()
@@ -339,7 +339,7 @@ test('pending Publish allows saving and typing; failed metadata refresh retains 
 
 		await page.route(
 			(url) =>
-				url.pathname === '/api/admin/publication-status' &&
+				url.pathname === '/api/admin/pieces/publication' &&
 				url.searchParams.get('filePath') === file,
 			(route) => route.fulfill({ status: 500, json: { message: 'Status temporarily unavailable' } })
 		)

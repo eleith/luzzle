@@ -63,7 +63,7 @@ export async function getPublicationState(
 	signal: AbortSignal
 ): Promise<PiecePublicationState> {
 	const query = new URLSearchParams({ filePath })
-	const response = await fetch(`/api/admin/publication-status?${query}`, { signal })
+	const response = await fetch(`/api/admin/pieces/publication?${query}`, { signal })
 	if (!response.ok || response.redirected) {
 		throw new Error('Failed to read publication state')
 	}

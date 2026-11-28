@@ -247,7 +247,7 @@ test('reads publication state for the exact filename with a cancellable GET', as
 	await expect(getPublicationState(filePath, observer.signal)).resolves.toEqual(state)
 
 	expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
-		`/api/admin/publication-status?${new URLSearchParams({ filePath })}`,
+		`/api/admin/pieces/publication?${new URLSearchParams({ filePath })}`,
 		{ signal: observer.signal }
 	)
 })
