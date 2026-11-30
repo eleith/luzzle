@@ -61,7 +61,7 @@
 	</div>
 
 	{#if byline}
-		<div class="accent-bar">
+		<div class="byline-bar">
 			<p class="byline">{byline}</p>
 		</div>
 	{/if}
@@ -69,24 +69,32 @@
 
 <style>
 	section.container {
+		/* Card-only palette: light backdrop, full-strength accent, dark byline bar. */
+		--og-backdrop: color-mix(in oklab, var(--color-surface-inverse), var(--color-primary) 20%);
+		--og-title-text: var(--color-on-surface-inverse);
+		--og-border-accent: var(--color-primary);
+		--og-byline-background: color-mix(in oklab, var(--color-surface), var(--color-primary) 15%);
+		--og-byline-text: var(--color-on-surface);
+
 		position: relative;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		width: 100%;
 		height: 100%;
-		background: var(--color-tertiary-container);
+		background: var(--og-backdrop);
 		overflow: hidden;
 		padding-top: 30px;
 		gap: 30px;
-		border-bottom: solid var(--color-secondary) 10px;
+		border-bottom: 10px solid var(--og-border-accent);
 	}
 
 	h1 {
+		flex-shrink: 0;
 		font-size: var(--title-size);
 		font-weight: 700;
 		margin: 0;
-		color: var(--color-on-tertiary-container);
+		color: var(--og-title-text);
 		text-align: center;
 		padding: 0 60px;
 		max-width: 90%;
@@ -98,12 +106,12 @@
 		-webkit-box-orient: vertical;
 	}
 
-	.accent-bar {
+	.byline-bar {
 		position: absolute;
 		bottom: 0;
 		left: 0;
-		width: 100%;
-		background: oklch(from var(--color-surface-container) l c h / 0.96);
+		right: 0;
+		background: var(--og-byline-background);
 		padding: 15px 30px;
 		text-align: right;
 		z-index: 1;
@@ -112,7 +120,7 @@
 	.byline {
 		font-size: 1.3rem;
 		margin: 0;
-		color: var(--color-on-surface-variant);
+		color: var(--og-byline-text);
 	}
 
 	.terminal-container {
