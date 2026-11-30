@@ -1,5 +1,17 @@
 # @luzzle/web.worker
 
+## 0.0.256
+
+### Patch Changes
+
+- 5497a69: Purge completed Nginx cache entries without removing cache directories or in-progress writes.
+- aecf18b: Fix publishing with bundled Open Graph fonts in the production worker.
+- @luzzle/core@0.0.256
+  - @luzzle/web.db@0.0.1
+  - @luzzle/web.jobs@0.0.1
+  - @luzzle/web.pieces@0.0.1
+  - @luzzle/web.templates@0.0.1
+
 ## 0.0.255
 
 ### Patch Changes

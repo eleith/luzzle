@@ -1,5 +1,13 @@
 # @luzzle/web
 
+## 0.0.256
+
+### Patch Changes
+
+- @luzzle/web.db@0.0.1
+  - @luzzle/web.pieces@0.0.1
+  - @luzzle/web.templates@0.0.1
+
 ## 0.0.255
 
 ### Patch Changes
