@@ -138,7 +138,9 @@ test('withdraws only the target public piece and its recorded unshared files', a
 	const original = path.join(ctx.config.storage.root, 'original.png')
 	await fs.writeFile(source, 'original Markdown')
 	await fs.writeFile(original, 'original attachment')
-	await fs.writeFile(path.join(ctx.config.paths.cache, 'page'), 'cached page')
+	const cacheBucket = path.join(ctx.config.paths.cache, 'a', 'aa')
+	await fs.mkdir(cacheBucket, { recursive: true })
+	await fs.writeFile(path.join(cacheBucket, 'a'.repeat(32)), 'cached page')
 	const searchBefore = await sql`
 		SELECT file_path FROM web_pieces_fts5 WHERE web_pieces_fts5 MATCH 'Withdrawn'
 	`.execute(ctx.db)
@@ -166,7 +168,7 @@ test('withdraws only the target public piece and its recorded unshared files', a
 	}
 	expect(await fs.readFile(source, 'utf8')).toBe('original Markdown')
 	expect(await fs.readFile(original, 'utf8')).toBe('original attachment')
-	expect(await fs.readdir(ctx.config.paths.cache)).toEqual([])
+	expect(await fs.readdir(cacheBucket)).toEqual([])
 	expect(deleteFile).toHaveBeenCalledExactlyOnceWith({
 		remote: 'cdn',
 		remotePath: 'published/books/target/cover.png',
