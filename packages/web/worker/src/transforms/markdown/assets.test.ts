@@ -89,6 +89,60 @@ test('renders registered originals in body and metadata Markdown using public UR
 	expect(input.logger.warn).not.toHaveBeenCalled()
 })
 
+test('marks styled math and warns about invalid formulas in the note and nested Markdown', async () => {
+	const input = makeInput({
+		pieces: {
+			getPiece: vi.fn().mockResolvedValue({
+				fields: [
+					{
+						name: 'meta',
+						type: 'object',
+						properties: { caption: { type: 'string', format: 'markdown' } },
+					},
+					{ name: 'label', type: 'string' },
+				],
+			}),
+		} as unknown as Pieces,
+	})
+	const note = ['Plain note.', '', '$$', String.raw`\frac{1}`, '$$'].join('\n')
+	const jsonMetadata = JSON.stringify({
+		meta: { caption: String.raw`Caption with unknown $\unknowncmd$.` },
+		label: '$y^2$',
+	})
+	input.webPiece.note = note
+	input.webPiece.json_metadata = jsonMetadata
+
+	const records = await run(input)
+
+	expect(records.map(({ transformation }) => transformation)).toEqual([
+		'markdown',
+		'markdown.meta.caption',
+	])
+	expect(records[0].content).toMatch(/class="katex-error"[^>]*>\\frac\{1\}<\/span>/)
+	expect(records[0].content).not.toContain('data-luzzle-math')
+	expect(records[1].content).toContain('<section class="markdown" data-luzzle-math>')
+	expect(records[1].content).toContain('<math')
+	expect(input.logger.warn).toHaveBeenCalledTimes(2)
+	expect(input.logger.warn).toHaveBeenNthCalledWith(1, 'Could not render Markdown math', {
+		file: 'essay.words.md',
+		part: 'body',
+		field: undefined,
+		reason: expect.stringContaining('\\frac'),
+		markdownLine: 3,
+		markdownColumn: 1,
+	})
+	expect(input.logger.warn).toHaveBeenNthCalledWith(2, 'Could not render Markdown math', {
+		file: 'essay.words.md',
+		part: 'field',
+		field: 'meta.caption',
+		reason: expect.stringContaining('\\unknowncmd'),
+		markdownLine: 1,
+		markdownColumn: 22,
+	})
+	expect(input.webPiece.note).toBe(note)
+	expect(input.webPiece.json_metadata).toBe(jsonMetadata)
+})
+
 test('warns and preserves destinations without a registered, generated original', async () => {
 	const input = makeInput({
 		assetKeyToPath: new Map([['variant', '.assets/variant-only.png']]),

@@ -39,6 +39,7 @@ const makePieces = (fields: Array<Record<string, unknown>> = []): Pieces =>
 	}) as unknown as Pieces
 
 const emptyMap = new Map<string, string>()
+const renderedInputs = () => vi.mocked(processMarkdown).mock.calls.map(([markdown]) => markdown)
 
 afterEach(() => {
 	vi.clearAllMocks()
@@ -58,7 +59,7 @@ describe('transforms/markdown', () => {
 			logger: makeLogger(),
 		})
 
-		expect(processMarkdown).toHaveBeenCalledWith('# Hello\n\nWorld', themes, expect.any(Object))
+		expect(renderedInputs()).toEqual(['# Hello\n\nWorld'])
 		expect(records).toEqual([
 			expect.objectContaining({
 				transformation: 'markdown',
@@ -112,7 +113,7 @@ describe('transforms/markdown', () => {
 			logger: makeLogger(),
 		})
 
-		expect(processMarkdown).toHaveBeenCalledWith('A **great** book', themes, expect.any(Object))
+		expect(renderedInputs()).toEqual(['A **great** book'])
 		expect(records).toEqual([
 			expect.objectContaining({
 				transformation: 'markdown.description',
@@ -173,9 +174,7 @@ describe('transforms/markdown', () => {
 			logger: makeLogger(),
 		})
 
-		expect(processMarkdown).toHaveBeenCalledTimes(2)
-		expect(processMarkdown).toHaveBeenNthCalledWith(1, '# First', themes, expect.any(Object))
-		expect(processMarkdown).toHaveBeenNthCalledWith(2, '# Second', themes, expect.any(Object))
+		expect(renderedInputs()).toEqual(['# First', '# Second'])
 		expect(records).toEqual([
 			expect.objectContaining({
 				transformation: 'markdown.sections.0',
@@ -234,7 +233,7 @@ describe('transforms/markdown', () => {
 			logger: makeLogger(),
 		})
 
-		expect(processMarkdown).toHaveBeenCalledWith('**nested**', themes, expect.any(Object))
+		expect(renderedInputs()).toEqual(['**nested**'])
 		expect(records).toEqual([
 			expect.objectContaining({
 				transformation: 'markdown.meta.bio',
@@ -274,9 +273,7 @@ describe('transforms/markdown', () => {
 			logger: makeLogger(),
 		})
 
-		expect(processMarkdown).toHaveBeenCalledTimes(2)
-		expect(processMarkdown).toHaveBeenNthCalledWith(1, '# First', themes, expect.any(Object))
-		expect(processMarkdown).toHaveBeenNthCalledWith(2, '# Second', themes, expect.any(Object))
+		expect(renderedInputs()).toEqual(['# First', '# Second'])
 		expect(records).toEqual([
 			expect.objectContaining({
 				transformation: 'markdown.chapters.0.body',

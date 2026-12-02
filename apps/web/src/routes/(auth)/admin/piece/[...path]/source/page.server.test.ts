@@ -278,6 +278,27 @@ test('Format formats the whole buffer including frontmatter without saving, sync
 	expect(savePieceAsset).not.toHaveBeenCalled()
 })
 
+test('Format preserves inline math, display fences and escaped dollar signs', async () => {
+	const content = [
+		'---',
+		'title: Equations',
+		'---',
+		'',
+		String.raw`A formula $x_{:m}$ and prices \$5 and \$10.`,
+		'',
+		'$$',
+		String.raw`\frac{1}{2}`,
+		'$$',
+		'',
+		'```math',
+		'y^2',
+		'```',
+		''
+	].join('\n')
+	const { event } = setup(content.replace('A formula', 'A   formula'))
+	expect(await actions.format(event)).toEqual({ formattedContent: content })
+})
+
 test('Format returns formatter errors without touching the saved file', async () => {
 	const { storage, sync, event } = setup('---\ntitle: [broken\n---\nBody')
 	vi.spyOn(markdownFormatting, 'normalizeMarkdown').mockRejectedValueOnce(new Error('invalid YAML'))

@@ -7,6 +7,129 @@ import { validateConfig } from '@luzzle/web.config'
 import { processMarkdown } from './engine.js'
 
 const themes = validateConfig({}).theme.markdown.code
+
+const mathWrapper = '<section class="markdown" data-luzzle-math>'
+
+test('keeps the existing wrapper and HTML for ordinary Markdown', async () => {
+	const html = await processMarkdown('Plain text\n\n<!-- comment -->\n\n<em>Raw HTML</em>', themes)
+	expect(html).toBe(
+		'<section class="markdown"><p>Plain text</p>\n<!-- comment -->\n<p><em>Raw HTML</em></p></section>'
+	)
+})
+
+test.each([
+	['an inline equation', 'The answer is $x_{:m}$.', false],
+	['a dollar-fenced display', '$$\nx^2\n$$', true],
+	['a math code fence', '```math\nx^2\n```', true],
+	['a nested math code fence', '> ~~~math\n> x^2\n> ~~~', true],
+	['a math fence with an encoded separator', '```math&nbsp;\nx^2\n```', true],
+] as const)('typesets %s with both visual HTML and MathML', async (_name, markdown, display) => {
+	const html = await processMarkdown(markdown, themes)
+	expect(html).toContain(mathWrapper)
+	expect(html).not.toContain('data-luzzle-math-placeholder')
+	expect(html).toContain('class="katex-html"')
+	expect(html).toContain('class="katex-mathml"')
+	expect(html).toMatch(/<math\b/)
+	expect(/<math\b[^>]* display="block"/.test(html)).toBe(display)
+	if (!display) expect(html).toContain('>x_{:m}</annotation>')
+})
+
+test('keeps escaped currency and code literal and still highlights non-math fences', async () => {
+	const html = await processMarkdown(
+		[
+			'Prices are \\$5 and \\$10. Show `$x$` as code.',
+			'',
+			'```js',
+			'const price = "$10"',
+			'```',
+		].join('\n'),
+		themes
+	)
+	expect(html).toContain('Prices are $5 and $10. Show <code>$x$</code> as code.')
+	expect(html).toContain('data-rehype-pretty-code-figure')
+	expect(html).not.toContain(mathWrapper)
+})
+
+test('uses stock dollar parsing, including an unclosed display fence', async () => {
+	const currency = await processMarkdown('Prices are $5 and $10.', themes)
+	expect(currency).toContain('>5 and </annotation>')
+
+	const unclosed = await processMarkdown('$$\nx^2\n\n## After', themes)
+	expect(unclosed).not.toContain('<h2')
+	expect(unclosed).toContain('## After')
+})
+
+test('typesets after assigning heading links and renders math inside sidenotes', async () => {
+	const html = await processMarkdown(
+		'# Energy $E=mc^2$[^1]\n\nAlso see this[^2].\n\n[^1]: Inline $x^2$.\n\n[^2]: A block follows.\n\n    $$\n    y^2\n    $$',
+		themes
+	)
+	const id = 'energy-emc211-inline-x2sidenote-111-inline-x2'
+	expect(html).toContain(`<h1 id="${id}">`)
+	expect(html).toContain(`href="#${id}"`)
+	expect(html.match(/<math\b/g)).toHaveLength(3)
+	expect(html).toContain('>y^2</annotation>')
+})
+
+test.each([
+	'<span class="katex">An author-supplied class</span>',
+	'<span class="math-inline glossary" id="glossary"><a href="/explain">See the glossary</a></span>',
+	'<pre><code class="language-math" id="example">Raw example</code></pre>',
+	'<div class="math-display" id="notes"><em>Notes</em></div>',
+])('preserves raw HTML without typesetting its classes: %s', async (raw) => {
+	const html = await processMarkdown(raw, themes)
+	expect(html).toContain(raw)
+	expect(html).not.toContain(mathWrapper)
+})
+
+test('preserves raw links with math classes alongside actual Markdown math', async () => {
+	const link = '<a class="language-math" href="/proof">Proof</a>'
+	const html = await processMarkdown(`${link} and $x^2$.`, themes)
+	expect(html).toContain(mathWrapper)
+	expect(html).toContain(link)
+	expect(html.match(/<math\b/g)).toHaveLength(1)
+})
+
+test('recognizes parser math and preserves raw links in BOM-prefixed Markdown', async () => {
+	const math = await processMarkdown('\uFEFF$x$', themes)
+	expect(math).toContain(mathWrapper)
+	expect(math).toContain('<math')
+
+	const rawLink = '<a class="language-math" href="/proof">Proof</a>'
+	const rawHtml = await processMarkdown(`\uFEFF\`x\`${rawLink} and $y$.`, themes)
+	expect(rawHtml).toContain(rawLink)
+	expect(rawHtml.match(/<math\b/g)).toHaveLength(1)
+})
+
+test('keeps raw HTML classes when list indentation shifts raw source offsets', async () => {
+	const raw = '<span class="math-inline">r</span>'
+	const markdown = `- <div>\n${'\ttext\n'.repeat(41)}\t${raw}</div>\n\n$x$`
+	const html = await processMarkdown(markdown, themes)
+	expect(html).toContain(raw)
+	expect(html.match(/<math\b/g)).toHaveLength(1)
+})
+
+test('cleans up internal markers in inert HTML templates without typesetting them', async () => {
+	const markdown = '<template>\n\n<template>\n\n$x$\n\n</template>\n\n</template>'
+	const html = await processMarkdown(markdown, themes)
+
+	expect(html).toContain('<template>')
+	expect(html).toContain('>x</span>')
+	expect(html).not.toContain('data-luzzle-math')
+	expect(html).not.toMatch(/<math\b/)
+	expect(await processMarkdown(markdown, themes)).toBe(html)
+})
+
+test('does not allow TeX commands to add external resources or arbitrary HTML attributes', async () => {
+	const html = await processMarkdown(
+		String.raw`$\includegraphics{https://example.test/image.png}$ $\htmlId{author-id}{x}$ $\href{https://example.test/link}{link}$`,
+		themes
+	)
+	expect(html).not.toContain('<img')
+	expect(html).not.toContain('id="author-id"')
+	expect(html).not.toMatch(/<a\b[^>]*href=/)
+})
+
 const inlineDefinition =
 	'First **para**graph. A [link](https://example.com), <em>in</em>line, and `code`.'
 
