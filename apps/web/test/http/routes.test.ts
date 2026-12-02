@@ -15,6 +15,8 @@ const buildDirectory = path.join(webRoot, 'build')
 const piecePath = '/pieces/cutover-kind/real-piece'
 const coverPath = '/assets/pieces/cutover/cover%20small.png'
 const sharePath = '/assets/pieces/share.png'
+const markedNote =
+	'<section class="markdown" data-luzzle-math><p>Published rendered note</p><span class="katex"><span class="katex-mathml"><math><mi>x</mi></math></span><span class="katex-html" aria-hidden="true">x</span></span></section>'
 const feedCases = [
 	{
 		folder: '/rss/pieces/cutover-kind',
@@ -105,7 +107,7 @@ try {
     { ...asset, transformation: 'image.s.jpg', asset_path: 'cutover/cover small.png', mime_type: 'image/png', is_embedded: 0 },
     { ...asset, transformation: 'image.s.png', asset_path: 'cutover/cover small.png', mime_type: 'image/png', is_embedded: 0 },
     { ...asset, asset_key: row.key, transformation: 'opengraph', asset_path: 'share.png', mime_type: 'image/png', is_embedded: 0 },
-    { ...asset, asset_key: row.key, piece_asset_path: row.file_path, transformation: 'markdown', mime_type: 'text/html', content: '<p>Published rendered note</p>' }
+    { ...asset, asset_key: row.key, piece_asset_path: row.file_path, transformation: 'markdown', mime_type: 'text/html', content: ${JSON.stringify(markedNote)} }
   ]).execute();
 } finally { await db.destroy(); }
 `
@@ -587,6 +589,38 @@ describe('stock pieces and configured site sections through production HTTP', ()
 		}
 	})
 
+	test('links KaTeX only for a piece that displays math, with external fonts and no preloads', async () => {
+		const response = await request(piecePath)
+		expect(response.status).toBe(200)
+		const document = await response.text()
+		const head = htmlHead(document)
+		const stylesheets = [...head.matchAll(/<link rel="stylesheet" href="([^"]*katex[^"/]*\.css)"/g)]
+		expect(stylesheets).toHaveLength(1)
+		expect(document).toContain(markedNote)
+		const preloadLinks = (head.match(/<link\b[^>]*>/gi) ?? []).filter((link) =>
+			/\brel="(?:module)?preload"/i.test(link)
+		)
+		expect(preloadLinks.join(' ')).not.toMatch(/katex/i)
+		expect(response.headers.get('link') ?? '').not.toMatch(/katex/i)
+
+		const stylesheetUrl = new URL(stylesheets[0][1], `${origin}${piecePath}`)
+		expect(stylesheetUrl.origin).toBe(origin)
+		const stylesheet = await request(stylesheetUrl.pathname + stylesheetUrl.search, 'text/css')
+		expect(stylesheet.status).toBe(200)
+		const css = await stylesheet.text()
+		expect(css).not.toMatch(/url\(["']?data:/i)
+		const size3 = css.match(/url\(["']?([^"')]*KaTeX_Size3-Regular[^"')]*\.woff2)/i)
+		if (!size3) throw new Error('Expected an external KaTeX Size3 WOFF2 font')
+		const fontUrl = new URL(size3[1], stylesheetUrl)
+		expect(fontUrl.origin).toBe(origin)
+		expect((await request(fontUrl.pathname + fontUrl.search, 'font/woff2')).status).toBe(200)
+
+		const listing = await request('/pieces/cutover-kind')
+		expect(listing.status).toBe(200)
+		expect(htmlHead(await listing.text())).not.toMatch(/katex/i)
+		expect(listing.headers.get('link') ?? '').not.toMatch(/katex/i)
+	})
+
 	test('external icons and pages render from templates prepared at startup', async () => {
 		const original = await readFile(configFilename)
 		const filename = path.join(directory, 'owner-icon.svelte')
@@ -620,8 +654,13 @@ describe('stock pieces and configured site sections through production HTTP', ()
 			origin = await startBuiltApp()
 			// Production must serve the prepared design even if its source is no longer present.
 			await Promise.all([rm(filename), rm(pageFile)])
-			const detail = await pageHtml(piecePath)
+			const response = await request(piecePath)
+			expect(response.status).toBe(200)
+			const detail = await response.text()
 			expect(detail).toMatch(/<h1\b[^>]*data-owner-page[^>]*>Real Piece<\/h1>/)
+			// The custom page does not display the stored math in the default note.
+			expect(htmlHead(detail)).not.toMatch(/katex/i)
+			expect(response.headers.get('link') ?? '').not.toMatch(/katex/i)
 			expect(detail).not.toContain('aria-label="Global"')
 			const failed = await request('/pieces/unconfigured-kind/real-piece')
 			expect(failed.status).toBe(500)
@@ -652,7 +691,12 @@ describe('stock pieces and configured site sections through production HTTP', ()
 			expect(linkTargets(await pageHtml('/pieces/assets'), '/pieces/assets')).toContain(
 				new URL(assetsDetail, origin).href
 			)
-			expect(await pageHtml(assetsDetail)).toMatch(/<h1[^>]*>Sample Asset<\/h1>/)
+			const plainPiece = await request(assetsDetail)
+			expect(plainPiece.status).toBe(200)
+			const plainHtml = await plainPiece.text()
+			expect(plainHtml).toMatch(/<h1[^>]*>Sample Asset<\/h1>/)
+			expect(htmlHead(plainHtml)).not.toMatch(/katex/i)
+			expect(plainPiece.headers.get('link') ?? '').not.toMatch(/katex/i)
 			expect((await request('/pieces/assets/cutover/cover%20small.png')).status).toBe(404)
 
 			const home = (await pageHtml('/')).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')

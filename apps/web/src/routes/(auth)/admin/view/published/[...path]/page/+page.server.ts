@@ -1,9 +1,8 @@
 import { config } from '#lib/server/config.js'
-import { renderAuthoredPage } from '#lib/server/templates/page.js'
+import { renderPiecePage } from '#lib/server/templates/page.js'
 import type { PageServerLoad } from './$types'
 
-export const load: PageServerLoad = async ({ parent }) => {
+export const load = (async ({ parent }) => {
 	const { piece, tags } = await parent()
-	const renderedPage = await renderAuthoredPage(piece, tags, config)
-	return { renderedPage }
-}
+	return renderPiecePage(piece, tags, config)
+}) satisfies PageServerLoad

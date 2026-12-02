@@ -6,11 +6,19 @@ import { makePublicConfig } from '#lib/server/config.fixture.js'
 import { templatedPublishedPiece as publishedPiece } from '#lib/pieces/viewer/fixtures/published.js'
 import Overview from './+page.svelte'
 import PreviewLayout from './+layout.svelte'
+import { load as loadPage } from './page/+page.server.js'
+import PreviewPage from './page/+page.svelte'
 
+vi.mock('#lib/server/config.js', async () => ({
+	config: (await import('@luzzle/web.config')).validateConfig({})
+}))
+
+vi.mock('katex/dist/katex.min.css?url', () => ({ default: '/test-katex.css' }))
 vi.mock('$app/state', () => ({
 	page: {
 		url: new URL('https://app.test/admin/view/preview/current-job'),
-		route: { id: '/(auth)/admin/view/preview/[jobId]' }
+		route: { id: '/(auth)/admin/view/preview/[jobId]' },
+		data: { config: { url: { app: 'https://app.test' } }, preview: true, job: 'current-job' }
 	}
 }))
 vi.mock('$app/forms', () => ({ enhance: vi.fn() }))
@@ -127,6 +135,48 @@ test('completed Preview links its publication and inspects only current-job gene
 	expect(html).not.toContain('archive/manual.pdf')
 	expect(html.indexOf('Preview logs')).toBeLessThan(html.indexOf('Preview assets'))
 	expect(html.match(/<main\b/g)).toHaveLength(1)
+})
+
+async function renderPreviewPage(parentData: Data) {
+	const event = { parent: async () => parentData } as Parameters<typeof loadPage>[0]
+	const data = { ...parentData, ...(await loadPage(event)) }
+	return render(PreviewPage, { props: { data, params: { jobId: job.job }, form: null } })
+}
+
+test.each([
+	{
+		name: 'marked',
+		html: '<section class="markdown" data-luzzle-math>Preview equation</section>',
+		links: 1
+	},
+	{ name: 'plain', html: '<section class="markdown">Preview note</section>', links: 0 }
+])(
+	'the preview Page tab renders a $name note with $links math stylesheet links',
+	async ({ html, links }) => {
+		const piece = {
+			...completedPreview.piece,
+			note: 'Draft note',
+			assets: [
+				{
+					asset_key: publishedPiece.key,
+					transformation: 'markdown',
+					asset_path: null,
+					mime_type: 'text/html',
+					content: html
+				}
+			]
+		}
+		const result = await renderPreviewPage({ ...completedPreview, piece })
+
+		expect(result.body).toContain(html)
+		expect(result.head.match(/rel="stylesheet"[^>]*katex/g) ?? []).toHaveLength(links)
+	}
+)
+
+test('the running preview Page tab does not link math styles', async () => {
+	const result = await renderPreviewPage({ ...job, status: 'running' })
+	expect(result.body).toContain('This preview page is no longer available.')
+	expect(result.head).not.toContain('katex')
 })
 
 test('empty generated outputs do not fall back to SDK passthrough assets', () => {

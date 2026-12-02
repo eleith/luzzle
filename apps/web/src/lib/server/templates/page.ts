@@ -2,6 +2,7 @@ import { getPieceConfig } from '@luzzle/web.config'
 import { resolve } from 'node:path'
 import {
 	formatPieceDate,
+	getPieceNoteHtml,
 	interpolate,
 	safeExternalUrl,
 	type PublicWebPiece
@@ -9,6 +10,7 @@ import {
 import type { PageNavbarProps, ServerPageProps } from '@luzzle/web.templates/pages/props'
 import { resolveTemplateFields } from '@luzzle/web.templates/mapping'
 import { createAuthoredTemplateCaches } from './cache.js'
+import { hasRenderedMath } from './math.js'
 import { createRenderHelpers, type RenderContext } from '#lib/pieces/helpers/render.js'
 import type { AppConfig } from '#lib/server/config.js'
 
@@ -28,7 +30,7 @@ export async function preloadAuthoredPages(config: AppConfig) {
 	}
 }
 
-export async function renderAuthoredPage(
+export async function renderPiecePage(
 	piece: PublicWebPiece,
 	tags: ServerPageProps<unknown>['tags'],
 	config: AppConfig,
@@ -40,8 +42,12 @@ export async function renderAuthoredPage(
 ) {
 	const pieceConfig = getPieceConfig(config.pieces, piece.type)
 	const authoredPage = getAuthoredPageConfig(pieceConfig)
-	// Without an authored page, the caller renders the generic page.
-	if (!authoredPage) return null
+	if (!authoredPage) {
+		const noteHtml = getPieceNoteHtml(piece)
+		const hasMath = hasRenderedMath(noteHtml)
+		return { renderedPage: null, hasMath }
+	}
+
 	const template = await pages[context.mode].load(resolve(authoredPage.file))
 	let requestedNavBar: PageNavbarProps | undefined
 	const fields = resolveTemplateFields(piece.metadata, authoredPage.mapping)
@@ -56,5 +62,6 @@ export async function renderAuthoredPage(
 		}
 	}
 	const html = template.render({ piece, fields, tags, helpers }, { idPrefix: 'piece-page' })
-	return { html, css: template.css, requestedNavBar }
+	const hasMath = hasRenderedMath(html)
+	return { renderedPage: { html, css: template.css, requestedNavBar }, hasMath }
 }

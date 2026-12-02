@@ -3,6 +3,7 @@ export {
 	formatPieceDate,
 	formatPieceYear,
 	formatTrackDuration,
+	getPieceNoteHtml,
 	getPieceTags,
 	getTitleSizeRem,
 	interpolate,

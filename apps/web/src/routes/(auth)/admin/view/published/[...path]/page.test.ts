@@ -10,6 +10,12 @@ import {
 } from '#lib/pieces/viewer/fixtures/published.js'
 import Overview from './+page.svelte'
 import PublishedTree from './fixtures/PublishedTree.svelte'
+import { load as loadPage } from './page/+page.server.js'
+import PublishedPage from './page/+page.svelte'
+
+vi.mock('#lib/server/config.js', async () => ({
+	config: (await import('@luzzle/web.config')).validateConfig({})
+}))
 
 const { page } = vi.hoisted(() => ({
 	page: {
@@ -17,6 +23,7 @@ const { page } = vi.hoisted(() => ({
 		data: { config: { url: { app: '/garden', luzzle_assets: '/cdn' } } }
 	}
 }))
+vi.mock('katex/dist/katex.min.css?url', () => ({ default: '/test-katex.css' }))
 vi.mock('$app/state', () => ({ page }))
 vi.mock('$app/forms', () => ({ enhance: vi.fn() }))
 vi.mock('$app/paths', () => ({
@@ -127,6 +134,34 @@ test.each(['page', 'icon'] as const)(
 		expect(html).toContain(assetPathToUrl('published/cover.jpg', '/cdn'))
 		expect(html).not.toContain('/admin/preview/')
 		expect(html.match(/<main\b/g)).toHaveLength(1)
+	}
+)
+
+test.each([
+	{
+		name: 'marked',
+		html: '<section class="markdown" data-luzzle-math>Published equation</section>',
+		links: 1
+	},
+	{ name: 'plain', html: '<section class="markdown">Published note</section>', links: 0 }
+])(
+	'the published Page tab renders a $name note with $links math stylesheet links',
+	async ({ html, links }) => {
+		const parentData = publishedData()
+		parentData.piece.note = 'Published note'
+		parentData.piece.assets.push({
+			...asset('markdown', null, parentData.piece.key, 'text/html'),
+			content: html
+		})
+
+		const event = { parent: async () => parentData } as Parameters<typeof loadPage>[0]
+		const data = { ...parentData, ...(await loadPage(event)) }
+		const result = render(PublishedPage, {
+			props: { data, params: { path: data.file }, form: null }
+		})
+
+		expect(result.body).toContain(html)
+		expect(result.head.match(/rel="stylesheet"[^>]*katex/g) ?? []).toHaveLength(links)
 	}
 )
 

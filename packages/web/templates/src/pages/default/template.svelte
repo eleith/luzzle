@@ -1,10 +1,16 @@
 <script lang="ts">
-	import { formatPieceDate, formatPieceYear, safeExternalUrl } from '@luzzle/web.pieces'
+	import {
+		formatPieceDate,
+		formatPieceYear,
+		getPieceNoteHtml,
+		safeExternalUrl
+	} from '@luzzle/web.pieces'
 	import type { PageProps } from '@luzzle/web.templates/pages/props'
 	import type { Fields } from './schema.js'
 
 	let { piece, fields, tags, helpers }: PageProps<Fields> = $props()
 	const palette = $derived(helpers.getPiecePalette())
+	const noteHtml = $derived(getPieceNoteHtml(piece))
 	const byline = $derived(
 		[
 			formatPieceYear(fields.dateReleased),
@@ -82,9 +88,9 @@
 			<section>
 				<h2>Note</h2>
 				<div class="body">
-					{#if piece.note}
+					{#if noteHtml}
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-						{@html helpers.getPieceAssetContent(piece.key, 'markdown') || piece.note}
+						{@html noteHtml}
 					{:else}
 						<em class="empty-note">this record does not have a note</em>
 					{/if}

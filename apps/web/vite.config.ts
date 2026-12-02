@@ -27,6 +27,10 @@ function createAdapter(origin: string | undefined): Adapter {
 	}
 }
 
+function isKatexFont(file: string) {
+	return /\/katex\/dist\/fonts\/[^/]+\.(woff2?|ttf)$/.test(file)
+}
+
 export default defineConfig(({ command }) => {
 	// The development manager supplies networking settings after validating YAML.
 	// Editors resolve this config too, without starting the application.
@@ -36,6 +40,10 @@ export default defineConfig(({ command }) => {
 	const sourceFirst = command === 'serve' && !process.env.VITEST
 
 	return {
+		build: {
+			// Keep even the smallest KaTeX font external under font-src 'self'.
+			assetsInlineLimit: (file) => (isKatexFont(file) ? false : undefined)
+		},
 		plugins: [
 			enhancedImages(),
 			sveltekit({

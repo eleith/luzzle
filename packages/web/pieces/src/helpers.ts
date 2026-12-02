@@ -1,4 +1,4 @@
-import type { PublicWebPieceAsset } from '@luzzle/web.db'
+import type { PublicWebPiece, PublicWebPieceAsset } from '@luzzle/web.db'
 import type { PieceFrontMatterValue } from '@luzzle/core'
 
 export type PieceIconPalette = {
@@ -83,6 +83,19 @@ export const OpengraphImageHeight = 630
 
 export function publicPieceHref({ type, slug }: { type: string; slug: string }): string {
 	return `/pieces/${encodeURIComponent(type)}/${encodeURIComponent(slug)}`
+}
+
+export function getPieceNoteHtml({
+	key,
+	note,
+	assets
+}: Pick<PublicWebPiece, 'key' | 'note' | 'assets'>) {
+	if (!note) return undefined
+
+	const renderedNote = assets.find(
+		(asset) => asset.asset_key === key && asset.transformation === 'markdown'
+	)
+	return renderedNote?.content || note
 }
 
 export function createPieceHelpers(
