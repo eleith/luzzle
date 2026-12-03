@@ -82,11 +82,13 @@ test.each([
 	expect(html).not.toContain(mathWrapper)
 })
 
-test('preserves raw links with math classes alongside actual Markdown math', async () => {
+test('preserves raw links and displays with math classes alongside actual Markdown math', async () => {
 	const link = '<a class="language-math" href="/proof">Proof</a>'
-	const html = await processMarkdown(`${link} and $x^2$.`, themes)
+	const display = '<div class="math-display" id="proof"><em>Proof notes</em></div>'
+	const html = await processMarkdown(`${link} and $x^2$.\n\n${display}`, themes)
 	expect(html).toContain(mathWrapper)
 	expect(html).toContain(link)
+	expect(html).toContain(display)
 	expect(html.match(/<math\b/g)).toHaveLength(1)
 })
 

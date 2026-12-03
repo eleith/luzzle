@@ -2,7 +2,8 @@
 
 .markdown[data-luzzle-math] .katex-display {
 	max-inline-size: 100%;
-	overflow-x: auto;
+	overflow: auto hidden;
+	padding-block: 0.5em;
 }
 
 .markdown[data-luzzle-math] .katex-display > .katex {

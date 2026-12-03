@@ -22,7 +22,7 @@ export function remarkKeepInlineMathOutOfCodeHighlighting() {
 	}
 }
 
-export function rehypeTagMathPlaceholders(): Transformer<HtmlRoot> {
+export function rehypeTagMarkdownMath(): Transformer<HtmlRoot> {
 	return (tree, file) => {
 		let token: string | undefined
 		// Before rehype-raw, only Markdown can produce these element nodes.

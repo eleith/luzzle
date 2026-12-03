@@ -97,7 +97,7 @@ function publishedNote(slug: string) {
 	if (slug === notebook.slug) return noteHtml(sidenoteHtml)
 	if (slug !== forest.slug) return noteHtml()
 
-	const shortFormula = 'x + y = 10'
+	const shortFormula = String.raw`\frac{1}{2}`
 	const longFormula = `${'x + '.repeat(14)}x = 100\\tag{1}`
 	const displays = [shortFormula, longFormula].map((formula) =>
 		katex.renderToString(formula, { displayMode: true, trust: false })
@@ -161,6 +161,7 @@ export async function createFixture(directory: string, origin: string) {
 			{#if fields.subtitle}<p>{fields.subtitle}</p>{/if}
 			{#if cover}<img src={cover} alt="Notebook cover" width="120" />{/if}
 			{@html helpers.getPieceAssetContent(piece.key, 'markdown') || ''}
+			{@html helpers.getPieceAssetContent(piece.key, 'markdown.details.equation') || ''}
 			{#each tags as { tag, slug }}<a href="/tags/{slug}">{tag}</a>{/each}
 		</article>
 		<style>
@@ -297,6 +298,24 @@ export async function createFixture(directory: string, origin: string) {
 					content: publishedNote(piece.slug)
 				}))
 			)
+			.execute()
+		// This authored page gets its math only from the nested Markdown field.
+		const fieldEquation = katex.renderToString(`${'y + '.repeat(14)}y = 200`, {
+			displayMode: true,
+			trust: false
+		})
+		await db
+			.insertInto('web_pieces_assets')
+			.values({
+				piece_file_path: notebook.file,
+				piece_key: notebook.slug,
+				asset_key: notebook.slug,
+				transformation: 'markdown.details.equation',
+				piece_field_path: 'details.equation',
+				mime_type: 'text/html',
+				is_embedded: 1,
+				content: `<section class="markdown" data-luzzle-math>${fieldEquation}</section>`
+			})
 			.execute()
 		// Recorded public images for Share and Icon; no Takumi or Publish job needed.
 		const assetsDirectory = path.join(directory, 'assets/pieces')

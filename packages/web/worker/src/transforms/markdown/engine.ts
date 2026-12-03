@@ -3,7 +3,7 @@ import remarkParse from 'remark-parse'
 import remarkMath from 'remark-math'
 import {
 	rehypeReportMathWarnings,
-	rehypeTagMathPlaceholders,
+	rehypeTagMarkdownMath,
 	rehypeTypesetMarkdownMath,
 	rehypeWrapMarkdown,
 	remarkKeepInlineMathOutOfCodeHighlighting,
@@ -48,7 +48,7 @@ export async function processMarkdown(
 			},
 		})
 		.use(rehypePrettyCode, { theme: themes })
-		.use(rehypeTagMathPlaceholders)
+		.use(rehypeTagMarkdownMath)
 		.use(rehypeRaw, { passThrough: ['sidenoteMarkup'] })
 		.use(rehypePlaceSidenotes)
 		.use(rehypeTaskListLabels)
