@@ -13,7 +13,8 @@ vi.mock('#lib/server/config.js', async () => ({
 	config: (await import('@luzzle/web.config')).validateConfig({})
 }))
 
-vi.mock('katex/dist/katex.min.css?url', () => ({ default: '/test-katex.css' }))
+vi.mock('#lib/templates/katex.css?url', () => ({ default: '/test-katex.css' }))
+vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn() }))
 vi.mock('$app/state', () => ({
 	page: {
 		url: new URL('https://app.test/admin/view/preview/current-job'),

@@ -23,7 +23,8 @@ const { page } = vi.hoisted(() => ({
 		data: { config: { url: { app: '/garden', luzzle_assets: '/cdn' } } }
 	}
 }))
-vi.mock('katex/dist/katex.min.css?url', () => ({ default: '/test-katex.css' }))
+vi.mock('#lib/templates/katex.css?url', () => ({ default: '/test-katex.css' }))
+vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn() }))
 vi.mock('$app/state', () => ({ page }))
 vi.mock('$app/forms', () => ({ enhance: vi.fn() }))
 vi.mock('$app/paths', () => ({

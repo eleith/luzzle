@@ -1,0 +1,34 @@
+@import 'katex/dist/katex.min.css';
+
+.markdown[data-luzzle-math] .katex-display {
+	max-inline-size: 100%;
+	overflow-x: auto;
+}
+
+.markdown[data-luzzle-math] .katex-display > .katex {
+	inline-size: max-content;
+	min-inline-size: 100%;
+}
+
+/* Include equation numbers in the scroll width instead of overlaying the last term. */
+.markdown[data-luzzle-math] .katex-display > .katex > .katex-html > .tag {
+	position: static;
+	margin-inline-start: 1em;
+}
+
+.markdown[data-luzzle-math] .math-scroll-hint {
+	display: block;
+	margin-block-start: 1em;
+	font-size: var(--font-size-xs);
+	color: var(--color-on-surface-variant);
+	text-align: center;
+}
+
+.markdown[data-luzzle-math] .math-scroll-hint + .katex-display {
+	margin-block-start: 0.25em;
+}
+
+.markdown[data-luzzle-math] .katex-display:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}

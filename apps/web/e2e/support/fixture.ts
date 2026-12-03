@@ -2,6 +2,7 @@ import { copyFile, mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { asCoreDatabase, migrate, Pieces, StorageFileSystem } from '@luzzle/core'
 import { createAppDb, runWebMigrations } from '@luzzle/web.db'
+import katex from 'katex'
 import { BackendSqlite } from 'openworkflow/sqlite'
 
 export const ADMIN = { username: 'admin', password: 'e2e-only-admin-password' }
@@ -70,7 +71,10 @@ const sidenoteHtml = `<p>More on this observation<span class="sidenote">
 </div>
 </div></div>`
 
-const noteHtml = (extra = '') => `<section class="markdown">
+const noteHtml = (
+	extra = '',
+	hasMath = false
+) => `<section class="markdown"${hasMath ? ' data-luzzle-math' : ''}>
 ${extra}
 <p id="observation">Original observation.</p>
 <blockquote>
@@ -79,16 +83,27 @@ ${extra}
 </blockquote>
 </section>`
 
-const pieces = [
-	notebook,
-	{
-		file: 'forest.notes.md',
-		type: 'notes',
-		slug: 'forest-notebook',
-		title: 'Forest Notebook'
-	},
-	fieldGuide
-]
+export const forest = {
+	file: 'forest.notes.md',
+	type: 'notes',
+	slug: 'forest-notebook',
+	title: 'Forest Notebook',
+	publicUrl: '/pieces/notes/forest-notebook'
+}
+
+const pieces = [notebook, forest, fieldGuide]
+
+function publishedNote(slug: string) {
+	if (slug === notebook.slug) return noteHtml(sidenoteHtml)
+	if (slug !== forest.slug) return noteHtml()
+
+	const shortFormula = 'x + y = 10'
+	const longFormula = `${'x + '.repeat(14)}x = 100\\tag{1}`
+	const displays = [shortFormula, longFormula].map((formula) =>
+		katex.renderToString(formula, { displayMode: true, trust: false })
+	)
+	return noteHtml(displays.join('\n'), true)
+}
 
 export async function createFixture(directory: string, origin: string) {
 	const dateConsumed = '2024-01-01'
@@ -279,7 +294,7 @@ export async function createFixture(directory: string, origin: string) {
 					transformation: 'markdown',
 					mime_type: 'text/html',
 					is_embedded: 1,
-					content: noteHtml(piece.slug === notebook.slug ? sidenoteHtml : '')
+					content: publishedNote(piece.slug)
 				}))
 			)
 			.execute()

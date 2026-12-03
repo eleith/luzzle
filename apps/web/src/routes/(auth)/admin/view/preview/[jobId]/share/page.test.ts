@@ -31,6 +31,7 @@ const { page, resolve } = vi.hoisted(() => ({
 }))
 vi.mock('#lib/server/config.js', () => ({ config: { pieces: {} } }))
 vi.mock('$app/state', () => ({ page }))
+vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn() }))
 vi.mock('$app/forms', () => ({ enhance: vi.fn() }))
 vi.mock('$app/paths', () => ({ resolve }))
 
