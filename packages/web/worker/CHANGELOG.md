@@ -1,5 +1,16 @@
 # @luzzle/web.worker
 
+## 0.0.257
+
+### Patch Changes
+
+- 9d10f83: Render TeX math in Markdown on public piece pages and admin Page previews. Load KaTeX styles and fonts only when the page displays math, and let wide equations scroll within the page.
+- @luzzle/core@0.0.257
+  - @luzzle/web.db@0.0.1
+  - @luzzle/web.jobs@0.0.1
+  - @luzzle/web.pieces@0.0.1
+  - @luzzle/web.templates@0.0.1
+
 ## 0.0.256
 
 ### Patch Changes
