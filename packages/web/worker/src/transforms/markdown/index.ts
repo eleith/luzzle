@@ -13,7 +13,7 @@ export async function run(input: TransformInput): Promise<AssetRecord[]> {
 	const assets = createMarkdownAssets(input)
 	const render = (markdown: string, fieldPath?: string) => {
 		const warnMath = createMathWarningHandler(input, fieldPath)
-		return processMarkdown(markdown, config.theme.markdown.code, assets, warnMath)
+		return processMarkdown(markdown, config.theme.markdown.code, { assets, warnMath })
 	}
 	const records: AssetRecord[] = []
 

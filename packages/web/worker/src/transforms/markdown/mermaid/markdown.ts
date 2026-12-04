@@ -1,0 +1,97 @@
+import { randomUUID } from 'node:crypto'
+import type { Element, Root as HtmlRoot } from 'hast'
+import { h } from 'hastscript'
+import type { Code, Root as MarkdownRoot } from 'mdast'
+import type { Raw } from 'mdast-util-to-hast'
+import type { Transformer } from 'unified'
+import { SKIP, visit } from 'unist-util-visit'
+import { renderMermaid } from './render.js'
+
+export type MermaidWarning = {
+	reason: string
+	line?: number
+	column?: number
+}
+
+export type MermaidMarkdownOptions = {
+	idPrefix: string
+	warn?: (warning: MermaidWarning) => void
+}
+
+type MarkdownFile = Parameters<Transformer<HtmlRoot>>[1]
+type MermaidFencesByMarker = Map<string, Code>
+const fencesByFile = new WeakMap<MarkdownFile, MermaidFencesByMarker>()
+
+export function remarkMarkMermaidFences(options?: MermaidMarkdownOptions): Transformer<MarkdownRoot> {
+	return (tree, file) => {
+		if (!options) return
+		const fences: MermaidFencesByMarker = new Map()
+		let token: string | undefined
+
+		visit(tree, 'code', (node) => {
+			if (node.lang !== 'mermaid') return
+
+			// Remark sees actual fences only. The token keeps raw HTML from matching later.
+			token ??= randomUUID()
+			const key = `${token}-${fences.size}`
+			fences.set(key, node)
+			node.data ??= {}
+			node.data.hProperties = { ...node.data.hProperties, dataLuzzleMermaidFence: key }
+			// Let the normal code handler produce a plain <pre><code> block that Shiki skips.
+			node.lang = null
+			node.meta = null
+		})
+
+		if (fences.size) fencesByFile.set(file, fences)
+	}
+}
+
+function removeMermaidFenceMarker(node: Element, fences: MermaidFencesByMarker): Code | undefined {
+	const key = node.properties.dataLuzzleMermaidFence
+	if (typeof key !== 'string') return
+	const fence = fences.get(key)
+	if (fence) delete node.properties.dataLuzzleMermaidFence
+	return fence
+}
+
+function clearInertFences(tree: HtmlRoot, fences: MermaidFencesByMarker) {
+	visit(tree, 'element', (node) => {
+		removeMermaidFenceMarker(node, fences)
+		if (node.content) clearInertFences(node.content, fences)
+	})
+}
+
+function takeMermaidFenceFromCodeBlock(node: Element, fences: MermaidFencesByMarker) {
+	const code = node.children[0]
+	if (node.tagName !== 'pre' || code?.type !== 'element' || code.tagName !== 'code') return
+	return removeMermaidFenceMarker(code, fences)
+}
+
+export function rehypeRenderMermaid(options?: MermaidMarkdownOptions): Transformer<HtmlRoot> {
+	return (tree, file) => {
+		const fences = fencesByFile.get(file)
+		if (!options || !fences) return
+		const { idPrefix, warn } = options
+		let occurrence = 0
+
+		visit(tree, 'element', (node, index, parent) => {
+			if (node.content) clearInertFences(node.content, fences)
+			// Discard markers left on code outside a block after raw HTML parsing.
+			if (node.tagName === 'code') removeMermaidFenceMarker(node, fences)
+			const fence = takeMermaidFenceFromCodeBlock(node, fences)
+			if (!fence || !parent || index === undefined) return
+
+			// Use the live output order, not source positions that can repeat in sidenotes.
+			const diagram = renderMermaid(fence.value, `${idPrefix}-${++occurrence}`)
+			if (diagram.ok) {
+				const svg: Raw = { type: 'raw', value: diagram.svg }
+				parent.children[index] = h('figure', { dataLuzzleMermaid: true }, [svg])
+			} else {
+				const start = fence.position?.start
+				warn?.({ reason: diagram.reason, line: start?.line, column: start?.column })
+				parent.children[index] = h('div', [h('p', 'Diagram unavailable'), node])
+			}
+			return SKIP
+		})
+	}
+}
