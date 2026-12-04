@@ -80,6 +80,7 @@
 		"micromark-util-types": "2.0.2",
 		"mime-types": "3.0.2",
 		"openworkflow": "0.11.0",
+		"pele": "1.13.0",
 		"rehype-autolink-headings": "7.1.0",
 		"rehype-katex": "7.0.1",
 		"rehype-pretty-code": "0.14.1",
