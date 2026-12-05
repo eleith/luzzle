@@ -15,10 +15,15 @@
 	--pele-critical: var(--color-error);
 
 	@media screen {
+		/* Allow an authored grid column to shrink below the scroller's preferred width. */
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+
 		> div {
 			overflow-x: auto;
-			/* Keep the SVG's width out of an authored grid or flex track's minimum size. */
+			/* Give shrink-to-fit columns a width without exposing the SVG's full intrinsic size. */
 			contain: inline-size;
+			contain-intrinsic-inline-size: min(var(--mermaid-natural-width), 12rem, 50vi);
 
 			&:focus-visible {
 				outline: 2px solid var(--color-primary);

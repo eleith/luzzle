@@ -75,6 +75,28 @@ test('renders tilde fences nested in a blockquote', async () => {
 	expect(html).toMatch(/<blockquote>\s*<figure data-luzzle-mermaid><div\b[^>]*><svg\b/)
 })
 
+test('keeps Mermaid code blocks out of task checkbox names', async () => {
+	const failedFence = ['```mermaid', 'flowchart LR', 'A --> [', '```'].join('\n')
+	const indent = (block: string) => block.split('\n').map((line) => `  ${line}`).join('\n')
+	const markdown = [
+		'- [ ] Review the `draft`',
+		indent(fence),
+		'- [ ] Fix the diagram',
+		indent(failedFence),
+	].join('\n')
+	const html = await render(markdown)
+	const labels: unknown[] = []
+	visit(parseHtml(html), 'element', (node) => {
+		if (node.tagName === 'input' && node.properties.type === 'checkbox') {
+			labels.push(node.properties.ariaLabel)
+		}
+	})
+
+	expect(labels).toEqual(['Review the draft', 'Fix the diagram'])
+	expect(html).toContain('<figure data-luzzle-mermaid>')
+	expect(html).toContain('Diagram unavailable')
+})
+
 test('gives repeated sidenote diagrams distinct IDs that are stable across renders', async () => {
 	const definition = fence.split('\n').map((line) => `    ${line}`).join('\n')
 	const markdown = `First[^shared] and again[^shared].\n\n[^shared]: A publishing diagram.\n\n${definition}`

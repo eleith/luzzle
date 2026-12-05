@@ -19,6 +19,7 @@ function taskText(node: Nodes): string {
 		case 'textarea':
 		case 'ul':
 		case 'ol':
+		case 'pre':
 		case 'script':
 		case 'style':
 			return ''
