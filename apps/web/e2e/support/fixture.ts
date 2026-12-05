@@ -108,7 +108,9 @@ function publishedNote(slug: string) {
 			<svg viewBox="0 0 600 48" width="600" height="48"><title>Forest route</title></svg>
 		</div>
 	</figure>`
-	return noteHtml([...displays, wideCode, wideDiagram].join('\n'), true)
+	const standaloneImage =
+		'<p data-luzzle-standalone-image><img src="/images/opengraph.png" width="120" alt="Standalone image"></p>'
+	return noteHtml([...displays, wideCode, wideDiagram, standaloneImage].join('\n'), true)
 }
 
 export async function createFixture(directory: string, origin: string) {
@@ -184,8 +186,12 @@ export async function createFixture(directory: string, origin: string) {
 		<article>
 			<h1>{piece.title}</h1><p>{fields.summary}</p>
 			{#if cover}<img src={cover} alt="Share card cover" />{/if}
+			<div class="markdown"><pre><code>A sample line of code that does not fit inside the card’s narrow column.</code></pre></div>
 		</article>
-		<style>article { --fixture-share-style: applied }</style>`
+		<style>
+			article { --fixture-share-style: applied }
+			.markdown { width: 200px }
+		</style>`
 	)
 	const database = path.join(directory, 'data/luzzle.sqlite')
 	await writeFile(

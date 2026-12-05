@@ -19,6 +19,7 @@ import remarkDirective from 'remark-directive'
 import remarkRehype from 'remark-rehype'
 import rehypeRaw from 'rehype-raw'
 import { rehypeTaskListLabels } from './rehype-task-list-labels.js'
+import { rehypeStandaloneImages } from './rehype-standalone-images.js'
 import { rehypeAssetUrls, type AssetUrls } from './rehype-asset-urls.js'
 import rehypeAutolinkHeadings from 'rehype-autolink-headings'
 import rehypePrettyCode from 'rehype-pretty-code'
@@ -54,6 +55,8 @@ export async function processMarkdown(
 				sidenote: sidenoteHandler,
 			},
 		})
+		// Classify Markdown images before author HTML is parsed into elements.
+		.use(rehypeStandaloneImages)
 		.use(rehypePrettyCode, { theme: themes })
 		.use(rehypeTagMarkdownMath)
 		.use(rehypeRaw, { passThrough: ['sidenoteMarkup'] })

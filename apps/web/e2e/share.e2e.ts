@@ -117,7 +117,15 @@ test('without JavaScript Share renders the authored card for the current record 
 			)
 			await expect(pngLink(shell, title)).toHaveAttribute('href', png)
 			await expect(pngImage(shell, title)).toBeVisible()
+			const code = html.locator('.markdown pre')
+			expect(await code.evaluate((block) => block.scrollWidth > block.clientWidth)).toBe(true)
+			await expect(code).toHaveCSS('overflow-x', 'auto')
+			await expect(code).toHaveCSS('scrollbar-color', 'auto')
+			expect(await code.evaluate((block) => getComputedStyle(block, '::after').content)).toBe(
+				'none'
+			)
 		}
+
 		// The generic card is also rendered on the server without a recorded PNG.
 		await shell.goto(new URL(`${fieldGuide.publishedUrl}/share`, appServer.origin).href)
 		await expect(html.getByRole('heading', { name: fieldGuide.title, exact: true })).toBeVisible()

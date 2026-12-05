@@ -92,6 +92,10 @@
 		font-size: calc(var(--font-size-root) * 1px);
 	}
 	.share-viewport {
+		/* Keep browser-only scroll decoration out of the fixed-size card preview. */
+		--luzzle-markdown-scroll-container: none;
+		--luzzle-markdown-scrollbar-color: auto;
+
 		display: flex;
 		flex-direction: column;
 		align-items: center;

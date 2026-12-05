@@ -1,29 +1,29 @@
 @import '@luzzle/web.theme/styles/markdown.css';
 
 @media screen {
-	.markdown:not(.share-viewport *) :is(pre, .katex-display, figure[data-luzzle-mermaid] > div) {
-		container: markdown-scroll / scroll-state;
+	.markdown :is(pre, .katex-display, figure[data-luzzle-mermaid] > div) {
+		container: var(--luzzle-markdown-scroll-container, markdown-scroll / scroll-state);
 
 		/* Hide the thumb without changing the space reserved for a classic scrollbar. */
 		@media (hover: hover) and (forced-colors: none) {
-			scrollbar-color: transparent transparent;
+			scrollbar-color: var(--luzzle-markdown-scrollbar-color, transparent transparent);
 
 			&:hover,
 			&:focus-within {
-				scrollbar-color: var(--color-outline) transparent;
+				scrollbar-color: var(--luzzle-markdown-scrollbar-color, var(--color-outline) transparent);
 			}
 		}
 
 		/* Without scroll-state support, the block still scrolls natively. */
 		@container markdown-scroll scroll-state(scrollable: x) {
-			&::before {
+			&::after {
 				/* Visual-only: keep the hint out of accessible names and copied code. */
 				content: 'Scroll horizontally to see more' / '';
 				display: block;
 				position: sticky;
 				inset-inline-start: 0;
 				inline-size: 100%;
-				margin-block-end: var(--space-1);
+				margin-block-start: var(--space-1);
 				font:
 					400 var(--font-size-xs) / 1.4 var(--font-sans-name),
 					sans-serif;
@@ -34,19 +34,19 @@
 				user-select: none;
 			}
 
-			&:is(pre)::before {
-				/* Extend the header to the inside edge of the code frame. */
+			&:is(pre)::after {
+				/* Extend the footer to the inside edge of the code frame. */
 				inline-size: auto;
 				margin-inline: calc(-1 * var(--markdown-code-frame-inset));
-				margin-block-start: calc(-1 * var(--markdown-code-frame-inset));
-				margin-block-end: var(--markdown-code-frame-inset);
+				margin-block-start: var(--markdown-code-frame-inset);
+				margin-block-end: calc(-1 * var(--markdown-code-frame-inset));
 				padding: var(--space-1) var(--markdown-code-frame-inset);
 				background-color: var(--color-surface);
-				border-block-end: 1px solid var(--color-outline);
-				/* Paint across the sticky header's inset without adding scrollable width. */
+				border-block-start: 1px solid var(--color-outline);
+				/* Paint across the sticky footer's inset without adding scrollable width. */
 				border-image-source: linear-gradient(var(--color-outline), var(--color-outline));
 				border-image-slice: 1;
-				border-image-width: 0 0 1px;
+				border-image-width: 1px 0 0;
 				border-image-outset: 0 var(--markdown-code-frame-inset);
 			}
 		}
@@ -84,7 +84,6 @@
 			}
 
 			> svg {
-				display: block;
 				/* After modest scaling, scroll instead of shrinking labels further. */
 				width: clamp(calc(var(--mermaid-natural-width) * 0.85), 100%, var(--mermaid-natural-width));
 				max-width: none;

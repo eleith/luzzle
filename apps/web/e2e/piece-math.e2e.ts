@@ -6,11 +6,11 @@ function expectScrollHint(block: Locator, visible: boolean, divider = 'none') {
 	return expect
 		.poll(() =>
 			block.evaluate((node) => {
-				const { content, display, textAlign, borderBlockEndStyle } = getComputedStyle(
+				const { content, display, textAlign, borderBlockStartStyle } = getComputedStyle(
 					node,
-					'::before'
+					'::after'
 				)
-				return { content, display, textAlign, borderBlockEndStyle }
+				return { content, display, textAlign, borderBlockStartStyle }
 			})
 		)
 		.toMatchObject(
@@ -19,7 +19,7 @@ function expectScrollHint(block: Locator, visible: boolean, divider = 'none') {
 						content: '"Scroll horizontally to see more" / ""',
 						display: 'block',
 						textAlign: 'center',
-						borderBlockEndStyle: divider
+						borderBlockStartStyle: divider
 					}
 				: { content: 'none' }
 		)
@@ -126,6 +126,15 @@ test('overflow hints and native scrolling work without JavaScript', async ({
 		await expectScrollHint(equation, true)
 		await expectScrollHint(code, true, 'solid')
 		await expectScrollHint(diagram, true)
+		const diagramStart = await diagram.evaluate((region) => {
+			const svg = region.querySelector('svg')!
+			return {
+				scrollLeft: region.scrollLeft,
+				offset: svg.getBoundingClientRect().left - region.getBoundingClientRect().left
+			}
+		})
+		expect(diagramStart.scrollLeft).toBe(0)
+		expect(Math.abs(diagramStart.offset)).toBeLessThan(1)
 		for (const block of [equation, code, diagram]) {
 			await expect(block).toHaveCSS('scrollbar-color', hiddenScrollbar)
 		}
@@ -168,6 +177,19 @@ test('overflow hints and native scrolling work without JavaScript', async ({
 
 		await page.setViewportSize({ width: 1000, height: 800 })
 		for (const block of [equation, code, diagram]) await expectScrollHint(block, false)
+		const image = page.getByRole('img', { name: 'Standalone image' })
+		for (const media of [diagram.locator('svg'), image]) {
+			const { left, right } = await media.evaluate((element) => {
+				const content = element.getBoundingClientRect()
+				const container = element.parentElement!.getBoundingClientRect()
+				return {
+					left: content.left - container.left,
+					right: container.right - content.right
+				}
+			})
+			expect(left).toBeGreaterThan(0)
+			expect(Math.abs(left - right)).toBeLessThan(1)
+		}
 
 		await page.setViewportSize({ width: 320, height: 800 })
 		await diagram.evaluate((region) => {

@@ -21,6 +21,26 @@ test('keeps the existing wrapper and HTML for ordinary Markdown', async () => {
 	)
 })
 
+test('marks standalone Markdown images and leaves inline images and author HTML alone', async () => {
+	const tree = await renderMarkdownTree([
+		'![Standalone](/alone.png)',
+		'[ ![Linked][photo] ](/full-size)',
+		'An image ![Inline](/inline.png) in a sentence.',
+		'[Read ![Badge](/badge.png)](/more)',
+		'<p><img src="/raw.png" alt="Author HTML"></p>',
+		'[photo]: /photo.png',
+	].join('\n\n'))
+	const markedImages: unknown[] = []
+	visit(tree, 'element', (paragraph) => {
+		if (paragraph.tagName !== 'p' || !Object.hasOwn(paragraph.properties, 'dataLuzzleStandaloneImage')) return
+		visit(paragraph, 'element', (child) => {
+			if (child.tagName === 'img') markedImages.push(child.properties.alt)
+		})
+	})
+
+	expect(markedImages).toEqual(['Standalone', 'Linked'])
+})
+
 test.each([
 	['an inline equation', 'The answer is $x_{:m}$.', false],
 	['a dollar-fenced display', '$$\nx^2\n$$', true],
