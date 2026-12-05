@@ -1,5 +1,14 @@
 # @luzzle/web
 
+## 0.0.258
+
+### Patch Changes
+
+- ca1263d: Render Mermaid fences in piece Markdown as inline diagrams on public Pages and admin Page previews, without loading a diagram renderer in the browser. If Pele cannot render a fence, show its source and log a warning.
+- @luzzle/web.db@0.0.1
+  - @luzzle/web.pieces@0.0.1
+  - @luzzle/web.templates@0.0.1
+
 ## 0.0.257
 
 ### Patch Changes

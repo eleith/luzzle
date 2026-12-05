@@ -1,5 +1,11 @@
 # @luzzle/cli
 
+## 0.0.258
+
+### Patch Changes
+
+- @luzzle/core@0.0.258
+
 ## 0.0.257
 
 ### Patch Changes
