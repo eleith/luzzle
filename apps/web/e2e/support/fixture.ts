@@ -102,7 +102,13 @@ function publishedNote(slug: string) {
 	const displays = [shortFormula, longFormula].map((formula) =>
 		katex.renderToString(formula, { displayMode: true, trust: false })
 	)
-	return noteHtml(displays.join('\n'), true)
+	const wideCode = '<pre><code>const leaf = "western red cedar / mountain hemlock"</code></pre>'
+	const wideDiagram = `<figure data-luzzle-mermaid>
+		<div role="region" tabindex="0" aria-label="Mermaid diagram" style="--mermaid-natural-width: 600px">
+			<svg viewBox="0 0 600 48" width="600" height="48"><title>Forest route</title></svg>
+		</div>
+	</figure>`
+	return noteHtml([...displays, wideCode, wideDiagram].join('\n'), true)
 }
 
 export async function createFixture(directory: string, origin: string) {

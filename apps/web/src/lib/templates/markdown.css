@@ -1,5 +1,58 @@
 @import '@luzzle/web.theme/styles/markdown.css';
 
+@media screen {
+	.markdown:not(.share-viewport *) :is(pre, .katex-display, figure[data-luzzle-mermaid] > div) {
+		container: markdown-scroll / scroll-state;
+
+		/* Hide the thumb without changing the space reserved for a classic scrollbar. */
+		@media (hover: hover) and (forced-colors: none) {
+			scrollbar-color: transparent transparent;
+
+			&:hover,
+			&:focus-within {
+				scrollbar-color: var(--color-outline) transparent;
+			}
+		}
+
+		/* Without scroll-state support, the block still scrolls natively. */
+		@container markdown-scroll scroll-state(scrollable: x) {
+			&::before {
+				/* Visual-only: keep the hint out of accessible names and copied code. */
+				content: 'Scroll horizontally to see more' / '';
+				display: block;
+				position: sticky;
+				inset-inline-start: 0;
+				inline-size: 100%;
+				margin-block-end: var(--space-1);
+				font:
+					400 var(--font-size-xs) / 1.4 var(--font-sans-name),
+					sans-serif;
+				color: var(--color-on-surface-variant);
+				text-align: center;
+				white-space: normal;
+				overflow-wrap: anywhere;
+				user-select: none;
+			}
+
+			&:is(pre)::before {
+				/* Extend the header to the inside edge of the code frame. */
+				inline-size: auto;
+				margin-inline: calc(-1 * var(--markdown-code-frame-inset));
+				margin-block-start: calc(-1 * var(--markdown-code-frame-inset));
+				margin-block-end: var(--markdown-code-frame-inset);
+				padding: var(--space-1) var(--markdown-code-frame-inset);
+				background-color: var(--color-surface);
+				border-block-end: 1px solid var(--color-outline);
+				/* Paint across the sticky header's inset without adding scrollable width. */
+				border-image-source: linear-gradient(var(--color-outline), var(--color-outline));
+				border-image-slice: 1;
+				border-image-width: 0 0 1px;
+				border-image-outset: 0 var(--markdown-code-frame-inset);
+			}
+		}
+	}
+}
+
 /* Browser-only: Share PNGs use the shared stylesheet and cannot scroll. */
 .markdown figure[data-luzzle-mermaid] {
 	margin-block: var(--space-4);

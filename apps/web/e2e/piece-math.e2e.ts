@@ -1,6 +1,29 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './support/test.js'
 import { fieldGuide, forest, notebook } from './support/fixture.js'
+
+function expectScrollHint(block: Locator, visible: boolean, divider = 'none') {
+	return expect
+		.poll(() =>
+			block.evaluate((node) => {
+				const { content, display, textAlign, borderBlockEndStyle } = getComputedStyle(
+					node,
+					'::before'
+				)
+				return { content, display, textAlign, borderBlockEndStyle }
+			})
+		)
+		.toMatchObject(
+			visible
+				? {
+						content: '"Scroll horizontally to see more" / ""',
+						display: 'block',
+						textAlign: 'center',
+						borderBlockEndStyle: divider
+					}
+				: { content: 'none' }
+		)
+}
 
 async function waitForHydration(page: Page) {
 	const search = page
@@ -25,9 +48,7 @@ async function clickInjectedNavigationLink(page: Page, href: string) {
 	await page.locator('#piece-math-test-link').evaluate((link) => link.remove())
 }
 
-test('only oversized equations show a scroll hint after client navigation and resizing', async ({
-	page
-}) => {
+test('loads KaTeX and shows overflow hints after client navigation', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 800 })
 	const katexRequests: string[] = []
 	page.on('request', (request) => {
@@ -47,40 +68,31 @@ test('only oversized equations show a scroll hint after client navigation and re
 	await expect(page.locator('html')).toHaveAttribute('data-math-navigation', 'same-document')
 	await expect(stylesheet).toHaveCount(1)
 	const displays = page.locator('.katex-display')
-	const hints = page.locator('main .math-scroll-hint')
 	await expect(displays).toHaveCount(2)
-	await expect(hints).toHaveCount(1)
-	await expect(hints).toHaveText('Scroll horizontally to see the full equation.')
-	await expect(page.locator('.math-scroll-hint + .katex-display math annotation')).toContainText(
-		'x = 100'
-	)
-
-	await page.setViewportSize({ width: 1000, height: 800 })
-	await expect(hints).toHaveCount(0)
-	await page.setViewportSize({ width: 320, height: 800 })
-	await expect(hints).toHaveCount(1)
+	const [shortEquation, longEquation] = [displays.nth(0), displays.nth(1)]
+	await expectScrollHint(shortEquation, false)
+	await expectScrollHint(longEquation, true)
+	await expect(longEquation.locator('math annotation')).toContainText('x = 100')
 
 	await clickInjectedNavigationLink(page, notebook.publicUrl)
 	await expect(page.locator('html')).toHaveAttribute('data-math-navigation', 'same-document')
 	await expect(stylesheet).toHaveCount(1)
 	await expect(displays).toHaveCount(1)
-	await expect(hints).toHaveCount(1)
-	await expect(page.locator('.math-scroll-hint + .katex-display math annotation')).toContainText(
-		'y = 200'
-	)
+	await expectScrollHint(displays, true)
+	await expect(displays.locator('math annotation')).toContainText('y = 200')
 
 	await clickInjectedNavigationLink(page, fieldGuide.publicUrl)
 	await expect(page.locator('html')).toHaveAttribute('data-math-navigation', 'same-document')
 	await expect(stylesheet).toHaveCount(0)
-	await expect(hints).toHaveCount(0)
+	await expect(displays).toHaveCount(0)
 
 	await page.goBack()
 	await expect(page).toHaveURL(new RegExp(`${notebook.publicUrl}$`))
 	await expect(stylesheet).toHaveCount(1)
-	await expect(hints).toHaveCount(1)
+	await expectScrollHint(displays, true)
 })
 
-test('without JavaScript wide equations scroll natively without widening the page', async ({
+test('overflow hints and native scrolling work without JavaScript', async ({
 	browser,
 	baseURL
 }) => {
@@ -92,7 +104,6 @@ test('without JavaScript wide equations scroll natively without widening the pag
 	try {
 		const page = await context.newPage()
 		await page.goto(forest.publicUrl)
-		await expect(page.locator('main .math-scroll-hint')).toHaveCount(0)
 		await expect
 			.poll(() =>
 				page.evaluate(() =>
@@ -107,8 +118,28 @@ test('without JavaScript wide equations scroll natively without widening the pag
 			0
 		)
 		const equation = page.locator('.katex-display').filter({ has: page.locator('.tag') })
+		const code = page.locator('main .markdown pre')
+		const diagram = page.locator('main .markdown figure[data-luzzle-mermaid] > div')
+		const hiddenScrollbar = 'rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)'
+		const visibleThumb = /^rgb\(\d+, \d+, \d+\) rgba\(0, 0, 0, 0\)$/
+		await expectScrollHint(fraction, false)
+		await expectScrollHint(equation, true)
+		await expectScrollHint(code, true, 'solid')
+		await expectScrollHint(diagram, true)
+		for (const block of [equation, code, diagram]) {
+			await expect(block).toHaveCSS('scrollbar-color', hiddenScrollbar)
+		}
+		await diagram.focus()
+		await expect(diagram).toHaveCSS('scrollbar-color', visibleThumb)
+		await diagram.evaluate((block) => (block as HTMLElement).blur())
+		await expect(diagram).toHaveCSS('scrollbar-color', hiddenScrollbar)
 		await expect(equation).toHaveCSS('overflow-x', 'auto')
+		const restHeight = await equation.evaluate((display) => display.getBoundingClientRect().height)
 		await equation.hover()
+		await expect(equation).toHaveCSS('scrollbar-color', visibleThumb)
+		expect(await equation.evaluate((display) => display.getBoundingClientRect().height)).toBe(
+			restHeight
+		)
 		const scrollStart = await equation.evaluate((display) => display.scrollLeft)
 		await page.mouse.wheel(2000, 0)
 		await expect
@@ -121,6 +152,7 @@ test('without JavaScript wide equations scroll natively without widening the pag
 				)
 			)
 			.toBeLessThan(2)
+		await expectScrollHint(equation, true)
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 		expect(
 			await equation.evaluate((display) => {
@@ -133,6 +165,26 @@ test('without JavaScript wide equations scroll natively without widening the pag
 				)
 			})
 		).toBe(true)
+
+		await page.setViewportSize({ width: 1000, height: 800 })
+		for (const block of [equation, code, diagram]) await expectScrollHint(block, false)
+
+		await page.setViewportSize({ width: 320, height: 800 })
+		await diagram.evaluate((region) => {
+			// An authored template can put a diagram by itself in a shrink-to-fit column.
+			const column = document.createElement('div')
+			column.style.inlineSize = 'fit-content'
+			const figure = region.closest('figure')!
+			figure.before(column)
+			column.append(figure)
+		})
+		const { clientWidth, scrollWidth } = await diagram.evaluate((region) => ({
+			clientWidth: region.clientWidth,
+			scrollWidth: region.scrollWidth
+		}))
+		expect(clientWidth).toBeGreaterThan(0)
+		expect(scrollWidth).toBeGreaterThan(clientWidth)
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 	} finally {
 		await context.close()
 	}

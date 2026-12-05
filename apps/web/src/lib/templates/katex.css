@@ -17,18 +17,6 @@
 	margin-inline-start: 1em;
 }
 
-.markdown[data-luzzle-math] .math-scroll-hint {
-	display: block;
-	margin-block-start: 1em;
-	font-size: var(--font-size-xs);
-	color: var(--color-on-surface-variant);
-	text-align: center;
-}
-
-.markdown[data-luzzle-math] .math-scroll-hint + .katex-display {
-	margin-block-start: 0.25em;
-}
-
 .markdown[data-luzzle-math] .katex-display:focus-visible {
 	outline: 2px solid var(--color-primary);
 	outline-offset: 2px;

@@ -128,7 +128,8 @@ pre.shiki code span,
 	}
 
 	pre {
-		padding: var(--space-3);
+		--markdown-code-frame-inset: var(--space-3);
+		padding: var(--markdown-code-frame-inset);
 		border: 1px solid var(--color-outline);
 		border-radius: var(--radius-2);
 		margin: var(--space-4) 0;
