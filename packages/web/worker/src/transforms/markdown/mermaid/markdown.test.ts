@@ -3,6 +3,7 @@ import { validateConfig } from '@luzzle/web.config'
 import rehypeRaw from 'rehype-raw'
 import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
+import type { Element } from 'hast'
 import { processMarkdown } from '../engine.js'
 import type { ReportMarkdownWarning } from '../context.js'
 
@@ -13,6 +14,13 @@ const fence = ['```mermaid', flowchart, '```'].join('\n')
 
 function render(markdown: string, warn?: ReportMarkdownWarning) {
 	return processMarkdown(markdown, themes, { fragment, warn })
+}
+
+function parseHtml(html: string) {
+	return unified().use(rehypeRaw).runSync({
+		type: 'root',
+		children: [{ type: 'raw', value: html }],
+	})
 }
 
 test('keeps a Mermaid example literal when written in a text fence', async () => {
@@ -26,7 +34,7 @@ test('replaces a Mermaid fence in place without changing math or other code fenc
 	const markdown = ['Before $x^2$.', fence, 'After.', '```js\nconst value = 1\n```'].join('\n\n')
 	const html = await render(markdown)
 
-	expect(html).toMatch(/<figure data-luzzle-mermaid><svg\b/)
+	expect(html).toMatch(/<figure data-luzzle-mermaid><div\b[^>]*><svg\b/)
 	expect(html).toMatch(/aria-labelledby="(luzzle-mermaid-[a-f0-9]+-1-title)"[^>]*><title id="\1">Publishing flow<\/title>/)
 	expect(html.indexOf('<figure data-luzzle-mermaid>')).toBeLessThan(html.indexOf('<p>After.</p>'))
 	expect(html).not.toContain('flowchart LR')
@@ -35,13 +43,36 @@ test('replaces a Mermaid fence in place without changing math or other code fenc
 	expect(html.match(/data-rehype-pretty-code-figure/g)).toHaveLength(1)
 })
 
+test('wraps the SVG in a named, keyboard-focusable region using its natural width', async () => {
+	const html = await render(fence)
+	const regions: Element[] = []
+	visit(parseHtml(html), 'element', (node, _index, parent) => {
+		if (parent?.type === 'element' && Object.hasOwn(parent.properties, 'dataLuzzleMermaid')) {
+			regions.push(node)
+		}
+	})
+
+	expect(regions).toHaveLength(1)
+	const [region] = regions
+	expect(region.properties).toMatchObject({
+		role: 'region',
+		tabIndex: 0,
+		ariaLabel: expect.stringMatching(/\S/),
+		'aria-description': expect.stringMatching(/\S/),
+	})
+	const svg = region.children[0]
+	if (svg?.type !== 'element' || svg.tagName !== 'svg') throw new Error('Expected an inline SVG')
+	expect(Number(svg.properties.width)).toBeGreaterThan(0)
+	expect(region.properties.style).toBe(`--mermaid-natural-width: ${svg.properties.width}px`)
+})
+
 test('renders tilde fences nested in a blockquote', async () => {
 	const markdown = ['~~~mermaid', ...flowchart.split('\n'), '~~~']
 		.map((line) => `> ${line}`)
 		.join('\n')
 	const html = await render(markdown)
 
-	expect(html).toMatch(/<blockquote>\s*<figure data-luzzle-mermaid><svg\b/)
+	expect(html).toMatch(/<blockquote>\s*<figure data-luzzle-mermaid><div\b[^>]*><svg\b/)
 })
 
 test('gives repeated sidenote diagrams distinct IDs that are stable across renders', async () => {
@@ -87,17 +118,13 @@ test('warns at the opening fence, preserves the exact source, and renders the ne
 	const html = await render(markdown, warn)
 	expect(await processMarkdown(markdown, themes, { fragment })).toBe(html)
 
-	const tree = unified().use(rehypeRaw).runSync({
-		type: 'root',
-		children: [{ type: 'raw', value: html }],
-	})
 	const fallback: string[] = []
-	visit(tree, 'element', (node) => {
+	visit(parseHtml(html), 'element', (node) => {
 		if (node.tagName !== 'code') return
 		for (const child of node.children) if (child.type === 'text') fallback.push(child.value)
 	})
 	expect(fallback).toEqual([`${invalid}\n`])
-	expect(html).toMatch(/<p>Diagram unavailable<\/p><pre>[\s\S]*<figure data-luzzle-mermaid><svg\b/)
+	expect(html).toMatch(/<p>Diagram unavailable<\/p><pre>[\s\S]*<figure data-luzzle-mermaid><div\b[^>]*><svg\b/)
 	expect(html).not.toContain('<em>Not HTML</em>')
 	expect(html).not.toContain('data-luzzle-mermaid-fence')
 	expect(warn).toHaveBeenCalledExactlyOnceWith({ feature: 'Mermaid', reason: 'syntax', line: 3, column: 1 })

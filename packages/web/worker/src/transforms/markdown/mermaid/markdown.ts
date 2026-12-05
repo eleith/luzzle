@@ -56,6 +56,22 @@ function takeMermaidFenceFromCodeBlock(node: Element, fences: MermaidFencesByMar
 	return removeMermaidFenceMarker(code, fences)
 }
 
+function renderDiagramFigure(svg: string, width: number): Element {
+	const diagram: Raw = { type: 'raw', value: svg }
+	const scrollRegion = h(
+		'div',
+		{
+			role: 'region',
+			tabIndex: 0,
+			ariaLabel: 'Mermaid diagram',
+			'aria-description': 'Scroll horizontally if the diagram does not fit.',
+			style: `--mermaid-natural-width: ${width}px`,
+		},
+		[diagram]
+	)
+	return h('figure', { dataLuzzleMermaid: true }, [scrollRegion])
+}
+
 function mermaidIdPrefix({ pieceKey, fieldPath }: MarkdownFragment): string {
 	// The body and each concrete field path get a distinct, SVG-safe namespace.
 	const scope = createHash('sha256').update(JSON.stringify([pieceKey, fieldPath ?? null])).digest('hex')
@@ -82,8 +98,7 @@ export function rehypeRenderMermaid(
 			// Use the live output order, not source positions that can repeat in sidenotes.
 			const diagram = renderMermaid(fence.value, `${idPrefix}-${++occurrence}`)
 			if (diagram.ok) {
-				const svg: Raw = { type: 'raw', value: diagram.svg }
-				parent.children[index] = h('figure', { dataLuzzleMermaid: true }, [svg])
+				parent.children[index] = renderDiagramFigure(diagram.svg, diagram.width)
 			} else {
 				const start = fence.position?.start
 				warn({ feature: 'Mermaid', reason: diagram.reason, line: start?.line, column: start?.column })

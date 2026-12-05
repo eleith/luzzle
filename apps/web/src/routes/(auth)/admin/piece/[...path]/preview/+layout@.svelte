@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '@luzzle/web.theme/styles/reset.css'
 	import '@luzzle/web.theme/styles/base.css'
-	import '@luzzle/web.theme/styles/markdown.css'
+	import '#lib/templates/markdown.css'
 
 	import type { LayoutProps } from './$types'
 

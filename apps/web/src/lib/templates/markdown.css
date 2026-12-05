@@ -1,0 +1,37 @@
+@import '@luzzle/web.theme/styles/markdown.css';
+
+/* Browser-only: Share PNGs use the shared stylesheet and cannot scroll. */
+.markdown figure[data-luzzle-mermaid] {
+	margin-block: var(--space-4);
+
+	--pele-bg: var(--color-surface);
+	--pele-fg: var(--color-on-surface);
+	--pele-muted: var(--color-on-surface-variant);
+	--pele-line: var(--color-on-surface-variant);
+	--pele-surface: var(--color-surface-container-low);
+	--pele-surface-alt: var(--color-surface-container);
+	--pele-border: var(--color-outline);
+	--pele-accent: var(--color-primary);
+	--pele-critical: var(--color-error);
+
+	@media screen {
+		> div {
+			overflow-x: auto;
+			/* Keep the SVG's width out of an authored grid or flex track's minimum size. */
+			contain: inline-size;
+
+			&:focus-visible {
+				outline: 2px solid var(--color-primary);
+				outline-offset: 2px;
+			}
+
+			> svg {
+				display: block;
+				/* After modest scaling, scroll instead of shrinking labels further. */
+				width: clamp(calc(var(--mermaid-natural-width) * 0.85), 100%, var(--mermaid-natural-width));
+				max-width: none;
+				height: auto;
+			}
+		}
+	}
+}
