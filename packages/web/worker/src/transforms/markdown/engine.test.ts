@@ -10,8 +10,12 @@ const themes = validateConfig({}).theme.markdown.code
 
 const mathWrapper = '<section class="markdown" data-luzzle-math>'
 
+function renderMarkdown(markdown: string) {
+	return processMarkdown(markdown, themes, { fragment: { pieceKey: 'test' } })
+}
+
 test('keeps the existing wrapper and HTML for ordinary Markdown', async () => {
-	const html = await processMarkdown('Plain text\n\n<!-- comment -->\n\n<em>Raw HTML</em>', themes)
+	const html = await renderMarkdown('Plain text\n\n<!-- comment -->\n\n<em>Raw HTML</em>')
 	expect(html).toBe(
 		'<section class="markdown"><p>Plain text</p>\n<!-- comment -->\n<p><em>Raw HTML</em></p></section>'
 	)
@@ -24,7 +28,7 @@ test.each([
 	['a nested math code fence', '> ~~~math\n> x^2\n> ~~~', true],
 	['a math fence with an encoded separator', '```math&nbsp;\nx^2\n```', true],
 ] as const)('typesets %s with both visual HTML and MathML', async (_name, markdown, display) => {
-	const html = await processMarkdown(markdown, themes)
+	const html = await renderMarkdown(markdown)
 	expect(html).toContain(mathWrapper)
 	expect(html).not.toContain('data-luzzle-math-placeholder')
 	expect(html).toContain('class="katex-html"')
@@ -35,15 +39,14 @@ test.each([
 })
 
 test('keeps escaped currency and code literal and still highlights non-math fences', async () => {
-	const html = await processMarkdown(
+	const html = await renderMarkdown(
 		[
 			'Prices are \\$5 and \\$10. Show `$x$` as code.',
 			'',
 			'```js',
 			'const price = "$10"',
 			'```',
-		].join('\n'),
-		themes
+		].join('\n')
 	)
 	expect(html).toContain('Prices are $5 and $10. Show <code>$x$</code> as code.')
 	expect(html).toContain('data-rehype-pretty-code-figure')
@@ -51,18 +54,17 @@ test('keeps escaped currency and code literal and still highlights non-math fenc
 })
 
 test('uses stock dollar parsing, including an unclosed display fence', async () => {
-	const currency = await processMarkdown('Prices are $5 and $10.', themes)
+	const currency = await renderMarkdown('Prices are $5 and $10.')
 	expect(currency).toContain('>5 and </annotation>')
 
-	const unclosed = await processMarkdown('$$\nx^2\n\n## After', themes)
+	const unclosed = await renderMarkdown('$$\nx^2\n\n## After')
 	expect(unclosed).not.toContain('<h2')
 	expect(unclosed).toContain('## After')
 })
 
 test('typesets after assigning heading links and renders math inside sidenotes', async () => {
-	const html = await processMarkdown(
-		'# Energy $E=mc^2$[^1]\n\nAlso see this[^2].\n\n[^1]: Inline $x^2$.\n\n[^2]: A block follows.\n\n    $$\n    y^2\n    $$',
-		themes
+	const html = await renderMarkdown(
+		'# Energy $E=mc^2$[^1]\n\nAlso see this[^2].\n\n[^1]: Inline $x^2$.\n\n[^2]: A block follows.\n\n    $$\n    y^2\n    $$'
 	)
 	const id = 'energy-emc211-inline-x2sidenote-111-inline-x2'
 	expect(html).toContain(`<h1 id="${id}">`)
@@ -77,7 +79,7 @@ test.each([
 	'<pre><code class="language-math" id="example">Raw example</code></pre>',
 	'<div class="math-display" id="notes"><em>Notes</em></div>',
 ])('preserves raw HTML without typesetting its classes: %s', async (raw) => {
-	const html = await processMarkdown(raw, themes)
+	const html = await renderMarkdown(raw)
 	expect(html).toContain(raw)
 	expect(html).not.toContain(mathWrapper)
 })
@@ -85,7 +87,7 @@ test.each([
 test('preserves raw links and displays with math classes alongside actual Markdown math', async () => {
 	const link = '<a class="language-math" href="/proof">Proof</a>'
 	const display = '<div class="math-display" id="proof"><em>Proof notes</em></div>'
-	const html = await processMarkdown(`${link} and $x^2$.\n\n${display}`, themes)
+	const html = await renderMarkdown(`${link} and $x^2$.\n\n${display}`)
 	expect(html).toContain(mathWrapper)
 	expect(html).toContain(link)
 	expect(html).toContain(display)
@@ -93,12 +95,12 @@ test('preserves raw links and displays with math classes alongside actual Markdo
 })
 
 test('recognizes parser math and preserves raw links in BOM-prefixed Markdown', async () => {
-	const math = await processMarkdown('\uFEFF$x$', themes)
+	const math = await renderMarkdown('\uFEFF$x$')
 	expect(math).toContain(mathWrapper)
 	expect(math).toContain('<math')
 
 	const rawLink = '<a class="language-math" href="/proof">Proof</a>'
-	const rawHtml = await processMarkdown(`\uFEFF\`x\`${rawLink} and $y$.`, themes)
+	const rawHtml = await renderMarkdown(`\uFEFF\`x\`${rawLink} and $y$.`)
 	expect(rawHtml).toContain(rawLink)
 	expect(rawHtml.match(/<math\b/g)).toHaveLength(1)
 })
@@ -106,26 +108,25 @@ test('recognizes parser math and preserves raw links in BOM-prefixed Markdown', 
 test('keeps raw HTML classes when list indentation shifts raw source offsets', async () => {
 	const raw = '<span class="math-inline">r</span>'
 	const markdown = `- <div>\n${'\ttext\n'.repeat(41)}\t${raw}</div>\n\n$x$`
-	const html = await processMarkdown(markdown, themes)
+	const html = await renderMarkdown(markdown)
 	expect(html).toContain(raw)
 	expect(html.match(/<math\b/g)).toHaveLength(1)
 })
 
 test('cleans up internal markers in inert HTML templates without typesetting them', async () => {
 	const markdown = '<template>\n\n<template>\n\n$x$\n\n</template>\n\n</template>'
-	const html = await processMarkdown(markdown, themes)
+	const html = await renderMarkdown(markdown)
 
 	expect(html).toContain('<template>')
 	expect(html).toContain('>x</span>')
 	expect(html).not.toContain('data-luzzle-math')
 	expect(html).not.toMatch(/<math\b/)
-	expect(await processMarkdown(markdown, themes)).toBe(html)
+	expect(await renderMarkdown(markdown)).toBe(html)
 })
 
 test('does not allow TeX commands to add external resources or arbitrary HTML attributes', async () => {
-	const html = await processMarkdown(
-		String.raw`$\includegraphics{https://example.test/image.png}$ $\htmlId{author-id}{x}$ $\href{https://example.test/link}{link}$`,
-		themes
+	const html = await renderMarkdown(
+		String.raw`$\includegraphics{https://example.test/image.png}$ $\htmlId{author-id}{x}$ $\href{https://example.test/link}{link}$`
 	)
 	expect(html).not.toContain('<img')
 	expect(html).not.toContain('id="author-id"')
@@ -136,7 +137,7 @@ const inlineDefinition =
 	'First **para**graph. A [link](https://example.com), <em>in</em>line, and `code`.'
 
 async function renderMarkdownTree(markdown: string) {
-	const html = await processMarkdown(markdown, themes)
+	const html = await renderMarkdown(markdown)
 	return unified()
 		.use(rehypeRaw)
 		.runSync({

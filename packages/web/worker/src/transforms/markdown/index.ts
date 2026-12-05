@@ -2,7 +2,7 @@ import { filterFrontmatterFields, getFrontmatterValues, resolveFieldPaths } from
 import type { PieceFrontmatterProperty } from '@luzzle/core'
 import { encodeAssetPath } from '@luzzle/web.pieces'
 import { processMarkdown } from './engine.js'
-import type { MathWarning } from './math.js'
+import type { ReportMarkdownWarning } from './context.js'
 import type { AssetUrls } from './rehype-asset-urls.js'
 import type { TransformInput, AssetRecord } from '../utils/types.js'
 
@@ -12,8 +12,11 @@ export async function run(input: TransformInput): Promise<AssetRecord[]> {
 	const { webPiece, config } = input
 	const assets = createMarkdownAssets(input)
 	const render = (markdown: string, fieldPath?: string) => {
-		const warnMath = createMathWarningHandler(input, fieldPath)
-		return processMarkdown(markdown, config.theme.markdown.code, { assets, warnMath })
+		return processMarkdown(markdown, config.theme.markdown.code, {
+			assets,
+			fragment: { pieceKey: webPiece.key, fieldPath },
+			warn: createWarningHandler(input, fieldPath),
+		})
 	}
 	const records: AssetRecord[] = []
 
@@ -33,10 +36,13 @@ export async function run(input: TransformInput): Promise<AssetRecord[]> {
 	return records
 }
 
-function createMathWarningHandler({ webPiece, logger }: TransformInput, field?: string) {
+function createWarningHandler(
+	{ webPiece, logger }: TransformInput,
+	field?: string
+): ReportMarkdownWarning {
 	const part = field ? 'field' : 'body'
-	return ({ reason, line, column }: MathWarning) => {
-		logger.warn('Could not render Markdown math', {
+	return ({ feature, reason, line, column }) => {
+		logger.warn(`Could not render Markdown ${feature}`, {
 			file: webPiece.file_path,
 			part,
 			field,

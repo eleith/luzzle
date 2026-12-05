@@ -8,6 +8,7 @@ import type { TemplateConfig } from '@luzzle/web.templates/config'
 import type { PublicWebPiece, PublicWebPieceAsset } from '@luzzle/web.pieces'
 import { loadOpengraphFonts } from './opengraph-fonts.js'
 import { renderOpengraphPng } from './render-opengraph-png.js'
+import { processMarkdown } from '../transforms/markdown/engine.js'
 import { ImageResponse } from 'takumi-js/response'
 import type * as TakumiResponse from 'takumi-js/response'
 
@@ -170,6 +171,49 @@ describe('pieces/render-opengraph-png', () => {
 				.toBuffer()
 		expect((await coverPixel(preview)).toString('hex')).toBe('cc2299')
 		expect((await coverPixel(published)).toString('hex')).toBe('22bb66')
+	})
+
+	test('renders an authored Share PNG with Mermaid in body and field Markdown', async () => {
+		const config = makeConfig()
+		const file = path.join(TEMP_DIR, 'markdown-card.svelte')
+		writeFileSync(file, `<script>let { piece, helpers } = $props();</script>
+			{@html piece.assets.find((asset) => asset.transformation === 'markdown').content}
+			{@html helpers.getPieceAssetContent(piece.key, 'markdown.caption')}`)
+		config.pieces.books.templates!.opengraph = { file }
+		const flowchart = [
+			'```mermaid',
+			'flowchart LR',
+			'A[Collect notebook ideas] --> B[Select one useful thread]',
+			'B --> C[Arrange the paragraphs]',
+			'C --> D[Write a first draft]',
+			'D --> E[Read the draft aloud]',
+			'E --> F[Review the saved preview]',
+			'F --> G[Publish to the garden]',
+			'```',
+		].join('\n')
+		const sankey = '```mermaid\nsankey-beta\nDraft,Preview,5\nPreview,Published,3\n```'
+		const themes = config.theme.markdown.code
+		const body = await processMarkdown(`Body before.\n\n${flowchart}\n\nBody after.`, themes, {
+			fragment: { pieceKey: 'k1' },
+		})
+		const field = await processMarkdown(`${sankey}\n\nCaption after.`, themes, {
+			fragment: { pieceKey: 'k1', fieldPath: 'caption' },
+		})
+		const assets: PublicWebPieceAsset[] = [
+			{ asset_key: 'k1', transformation: 'markdown', mime_type: 'text/html', content: body },
+			{ asset_key: 'k1', transformation: 'markdown.caption', mime_type: 'text/html', content: field },
+		]
+		const piece = makePiece(assets)
+
+		expectPng(await renderOpengraphPng(piece, assets, config))
+		const [html] = vi.mocked(ImageResponse).mock.calls.at(-1)!
+		expect(html).toContain('class="pele pele-flowchart"')
+		expect(html).toContain('class="pele pele-sankey"')
+		expect(html).toContain('<linearGradient')
+		const svg = /<svg\b[\s\S]*?<\/svg>/g
+		expect(html.match(svg)).toEqual([...(body.match(svg) ?? []), ...(field.match(svg) ?? [])])
+		expect(html).toContain('Body after.')
+		expect(html).toContain('Caption after.')
 	})
 
 	test('renders the packaged default component to a PNG without a piece configuration', async () => {

@@ -4,22 +4,21 @@ import rehypeRaw from 'rehype-raw'
 import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
 import { processMarkdown } from '../engine.js'
-import type { MermaidMarkdownOptions } from './markdown.js'
+import type { ReportMarkdownWarning } from '../context.js'
 
 const themes = validateConfig({}).theme.markdown.code
-const idPrefix = 'luzzle-mermaid-test'
+const fragment = { pieceKey: 'test' }
 const flowchart = 'flowchart LR\naccTitle: Publishing flow\nA[Draft] --> B[Publish]'
 const fence = ['```mermaid', flowchart, '```'].join('\n')
 
-function render(markdown: string, warn?: MermaidMarkdownOptions['warn']) {
-	return processMarkdown(markdown, themes, { mermaid: { idPrefix, warn } })
+function render(markdown: string, warn?: ReportMarkdownWarning) {
+	return processMarkdown(markdown, themes, { fragment, warn })
 }
 
-test('keeps Mermaid as highlighted source when no Mermaid context is supplied', async () => {
-	const html = await processMarkdown(fence, themes)
+test('keeps a Mermaid example literal when written in a text fence', async () => {
+	const html = await render(['```text', flowchart, '```'].join('\n'))
 
-	expect(html).toContain('data-rehype-pretty-code-figure')
-	expect(html).toContain('data-language="mermaid"')
+	expect(html).toContain('flowchart LR')
 	expect(html).not.toMatch(/<svg\b/)
 })
 
@@ -28,8 +27,7 @@ test('replaces a Mermaid fence in place without changing math or other code fenc
 	const html = await render(markdown)
 
 	expect(html).toMatch(/<figure data-luzzle-mermaid><svg\b/)
-	expect(html).toContain(`aria-labelledby="${idPrefix}-1-title"`)
-	expect(html).toContain(`<title id="${idPrefix}-1-title">Publishing flow</title>`)
+	expect(html).toMatch(/aria-labelledby="(luzzle-mermaid-[a-f0-9]+-1-title)"[^>]*><title id="\1">Publishing flow<\/title>/)
 	expect(html.indexOf('<figure data-luzzle-mermaid>')).toBeLessThan(html.indexOf('<p>After.</p>'))
 	expect(html).not.toContain('flowchart LR')
 	expect(html).not.toContain('data-luzzle-mermaid-fence')
@@ -51,9 +49,9 @@ test('gives repeated sidenote diagrams distinct IDs that are stable across rende
 	const markdown = `First[^shared] and again[^shared].\n\n[^shared]: A publishing diagram.\n\n${definition}`
 	const html = await render(markdown)
 
-	const titleRefs = [...html.matchAll(/aria-labelledby="(luzzle-mermaid-test-[^"]+)"/g)]
-		.map(([, id]) => id)
-	expect(titleRefs).toEqual([`${idPrefix}-1-title`, `${idPrefix}-2-title`])
+	const occurrences = [...html.matchAll(/aria-labelledby="luzzle-mermaid-[a-f0-9]+-(\d+)-title"/g)]
+		.map(([, ordinal]) => ordinal)
+	expect(occurrences).toEqual(['1', '2'])
 	expect(await render(markdown)).toBe(html)
 })
 
@@ -84,8 +82,10 @@ test('does not render a fence swallowed by raw HTML parsing', async () => {
 test('warns at the opening fence, preserves the exact source, and renders the next diagram', async () => {
 	const invalid = 'flowchart LR\nA --> [\n<em>Not HTML</em>'
 	const brokenFence = ['```mermaid', invalid, '```'].join('\n')
+	const markdown = ['Before.', brokenFence, fence].join('\n\n')
 	const warn = vi.fn()
-	const html = await render(['Before.', brokenFence, fence].join('\n\n'), warn)
+	const html = await render(markdown, warn)
+	expect(await processMarkdown(markdown, themes, { fragment })).toBe(html)
 
 	const tree = unified().use(rehypeRaw).runSync({
 		type: 'root',
@@ -100,5 +100,5 @@ test('warns at the opening fence, preserves the exact source, and renders the ne
 	expect(html).toMatch(/<p>Diagram unavailable<\/p><pre>[\s\S]*<figure data-luzzle-mermaid><svg\b/)
 	expect(html).not.toContain('<em>Not HTML</em>')
 	expect(html).not.toContain('data-luzzle-mermaid-fence')
-	expect(warn).toHaveBeenCalledExactlyOnceWith({ reason: 'syntax', line: 3, column: 1 })
+	expect(warn).toHaveBeenCalledExactlyOnceWith({ feature: 'Mermaid', reason: 'syntax', line: 3, column: 1 })
 })

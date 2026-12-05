@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import type { Element, Root as HtmlRoot } from 'hast'
 import { h } from 'hastscript'
 import type { Code, Root as MarkdownRoot } from 'mdast'
@@ -6,25 +6,14 @@ import type { Raw } from 'mdast-util-to-hast'
 import type { Transformer } from 'unified'
 import { SKIP, visit } from 'unist-util-visit'
 import { renderMermaid } from './render.js'
-
-export type MermaidWarning = {
-	reason: string
-	line?: number
-	column?: number
-}
-
-export type MermaidMarkdownOptions = {
-	idPrefix: string
-	warn?: (warning: MermaidWarning) => void
-}
+import type { MarkdownFragment, ReportMarkdownWarning } from '../context.js'
 
 type MarkdownFile = Parameters<Transformer<HtmlRoot>>[1]
 type MermaidFencesByMarker = Map<string, Code>
 const fencesByFile = new WeakMap<MarkdownFile, MermaidFencesByMarker>()
 
-export function remarkMarkMermaidFences(options?: MermaidMarkdownOptions): Transformer<MarkdownRoot> {
+export function remarkMarkMermaidFences(): Transformer<MarkdownRoot> {
 	return (tree, file) => {
-		if (!options) return
 		const fences: MermaidFencesByMarker = new Map()
 		let token: string | undefined
 
@@ -67,11 +56,20 @@ function takeMermaidFenceFromCodeBlock(node: Element, fences: MermaidFencesByMar
 	return removeMermaidFenceMarker(code, fences)
 }
 
-export function rehypeRenderMermaid(options?: MermaidMarkdownOptions): Transformer<HtmlRoot> {
+function mermaidIdPrefix({ pieceKey, fieldPath }: MarkdownFragment): string {
+	// The body and each concrete field path get a distinct, SVG-safe namespace.
+	const scope = createHash('sha256').update(JSON.stringify([pieceKey, fieldPath ?? null])).digest('hex')
+	return `luzzle-mermaid-${scope}`
+}
+
+export function rehypeRenderMermaid(
+	fragment: MarkdownFragment,
+	warn: ReportMarkdownWarning
+): Transformer<HtmlRoot> {
 	return (tree, file) => {
 		const fences = fencesByFile.get(file)
-		if (!options || !fences) return
-		const { idPrefix, warn } = options
+		if (!fences) return
+		const idPrefix = mermaidIdPrefix(fragment)
 		let occurrence = 0
 
 		visit(tree, 'element', (node, index, parent) => {
@@ -88,7 +86,7 @@ export function rehypeRenderMermaid(options?: MermaidMarkdownOptions): Transform
 				parent.children[index] = h('figure', { dataLuzzleMermaid: true }, [svg])
 			} else {
 				const start = fence.position?.start
-				warn?.({ reason: diagram.reason, line: start?.line, column: start?.column })
+				warn({ feature: 'Mermaid', reason: diagram.reason, line: start?.line, column: start?.column })
 				parent.children[index] = h('div', [h('p', 'Diagram unavailable'), node])
 			}
 			return SKIP

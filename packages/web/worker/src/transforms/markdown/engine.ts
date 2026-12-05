@@ -7,10 +7,9 @@ import {
 	rehypeTypesetMarkdownMath,
 	rehypeWrapMarkdown,
 	remarkKeepInlineMathOutOfCodeHighlighting,
-	type MathWarning,
 } from './math.js'
 import { rehypeRenderMermaid, remarkMarkMermaidFences } from './mermaid/markdown.js'
-import type { MermaidMarkdownOptions } from './mermaid/markdown.js'
+import type { MarkdownFragment, ReportMarkdownWarning } from './context.js'
 import remarkGfm from './remark-gfm.js'
 import { remarkSidenoteSyntax, remarkResolveSidenotes } from './remark-sidenotes.js'
 import { sidenoteHandler, rehypePlaceSidenotes, rehypePresentSidenotes } from './sidenotes/html.js'
@@ -30,14 +29,14 @@ export type CodeThemes = Config['theme']['markdown']['code']
 
 type MarkdownOptions = {
 	assets?: AssetUrls
-	warnMath?: (warning: MathWarning) => void
-	mermaid?: MermaidMarkdownOptions
+	fragment: MarkdownFragment
+	warn?: ReportMarkdownWarning
 }
 
 export async function processMarkdown(
 	markdown: string,
 	themes: CodeThemes,
-	{ assets, warnMath, mermaid }: MarkdownOptions = {}
+	{ assets, fragment, warn = () => undefined }: MarkdownOptions
 ): Promise<string> {
 	const processor = unified()
 		.use(remarkGfm, { plugins: { footnote: false } })
@@ -48,7 +47,7 @@ export async function processMarkdown(
 		.use(remarkResolveSidenotes)
 		.use(remarkGemoji)
 		.use(remarkDirective)
-		.use(remarkMarkMermaidFences, mermaid)
+		.use(remarkMarkMermaidFences)
 		.use(remarkRehype, {
 			allowDangerousHtml: true,
 			handlers: {
@@ -65,8 +64,8 @@ export async function processMarkdown(
 		.use(rehypePresentSidenotes)
 		.use(rehypeAutolinkHeadings)
 		.use(rehypeTypesetMarkdownMath)
-		.use(rehypeReportMathWarnings, warnMath)
-		.use(rehypeRenderMermaid, mermaid)
+		.use(rehypeReportMathWarnings, warn)
+		.use(rehypeRenderMermaid, fragment, warn)
 		.use(rehypeWrapMarkdown)
 		.use(rehypeStringify, { allowDangerousHtml: true })
 

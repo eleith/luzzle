@@ -143,6 +143,55 @@ test('marks styled math and warns about invalid formulas in the note and nested 
 	expect(input.webPiece.json_metadata).toBe(jsonMetadata)
 })
 
+test('renders Mermaid in the body and indexed Markdown fields with distinct, stable IDs', async () => {
+	const input = makeInput({
+		pieces: {
+			getPiece: vi.fn().mockResolvedValue({
+				fields: [
+					{
+						name: 'sections',
+						type: 'array',
+						items: { type: 'object', properties: { caption: { type: 'string', format: 'markdown' } } },
+					},
+				],
+			}),
+		} as unknown as Pieces,
+	})
+	const diagram = '```mermaid\nflowchart LR\naccTitle: A route\nA --> B\n```'
+	const broken = '```mermaid\nflowchart LR\nA --> [\n```'
+	input.webPiece.note = diagram
+	input.webPiece.json_metadata = JSON.stringify({
+		sections: [{ caption: diagram }, { caption: `${diagram}\n\n${broken}` }],
+	})
+
+	const records = await run(input)
+	const titleRefs = records.map(({ content }) => content?.match(/aria-labelledby="([^"]+)"/)?.[1])
+
+	expect(records.map(({ transformation }) => transformation)).toEqual([
+		'markdown',
+		'markdown.sections.0.caption',
+		'markdown.sections.1.caption',
+	])
+	expect(titleRefs).toEqual(
+		Array.from({ length: 3 }, () => expect.stringMatching(/^luzzle-mermaid-[a-f0-9]+-1-title$/))
+	)
+	expect(new Set(titleRefs).size).toBe(3)
+	expect(records[2].content).toContain('Diagram unavailable')
+	expect(input.logger.warn).toHaveBeenCalledExactlyOnceWith('Could not render Markdown Mermaid', {
+		file: 'essay.words.md',
+		part: 'field',
+		field: 'sections.1.caption',
+		reason: 'syntax',
+		markdownLine: 7,
+		markdownColumn: 1,
+	})
+	expect(await run(input)).toEqual(records)
+	const [otherBody] = await run({ ...input, webPiece: { ...input.webPiece, key: 'other-piece' } })
+	const otherTitleRef = otherBody.content?.match(/aria-labelledby="([^"]+)"/)?.[1]
+	expect(otherTitleRef).toMatch(/^luzzle-mermaid-[a-f0-9]+-1-title$/)
+	expect(otherTitleRef).not.toBe(titleRefs[0])
+})
+
 test('warns and preserves destinations without a registered, generated original', async () => {
 	const input = makeInput({
 		assetKeyToPath: new Map([['variant', '.assets/variant-only.png']]),

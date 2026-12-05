@@ -5,8 +5,7 @@ import type { Root as MarkdownRoot } from 'mdast'
 import rehypeKatex from 'rehype-katex'
 import type { Transformer } from 'unified'
 import { EXIT, visit } from 'unist-util-visit'
-
-export type MathWarning = { reason: string; line?: number; column?: number }
+import type { ReportMarkdownWarning } from './context.js'
 
 type MarkdownFile = Parameters<Transformer<HtmlRoot>>[1]
 type RenderMessage = MarkdownFile['messages'][number]
@@ -123,17 +122,13 @@ function getMathWarningLocation(message: RenderMessage) {
 	}
 }
 
-export function rehypeReportMathWarnings(
-	warnMath?: (warning: MathWarning) => void
-): Transformer<HtmlRoot> {
+export function rehypeReportMathWarnings(warn: ReportMarkdownWarning): Transformer<HtmlRoot> {
 	return (_tree, file) => {
-		if (!warnMath) return
-
 		for (const message of file.messages) {
 			if (message.source !== 'rehype-katex') continue
 			const reason = message.cause instanceof Error ? message.cause.message : message.reason
 			const location = getMathWarningLocation(message)
-			warnMath({ reason, ...location })
+			warn({ feature: 'math', reason, ...location })
 		}
 	}
 }
