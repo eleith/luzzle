@@ -7,6 +7,8 @@ summary: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do
   commodo consequat. "
 keywords: lorem, ipsum, dolor, sit, amet, consectetur, adipiscing, elit, quisque, dictum
 date_published: 2025-11-11
+attachments:
+  - .assets/words/a-way-with-words.words/image.jpg
 ---
 ## Introduction
 
@@ -20,7 +22,8 @@ Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac tu
 
 Nulla facilisi. [Aenean euismod](https://example.com "aliquam quaerat voluptatem") bibendum laoreet <https://example.com>. Proin gravida dolor sit amet lacus accumsan et viverra justo commodo. Proin sodales pulvinar sic tempor. Sociis natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Nam fermentum, nulla luctus pharetra vulputate, felis tellus mollis orci, sed rhoncus pronin sapien nunc accuan. 
 
-![An opengraph image](/images/opengraph.png "opengraph image")
+![A lorem ipsum image](.assets/words/a-way-with-words.words/image.jpg "lorem
+ipsum")
 
 ## Structuring Data
 
